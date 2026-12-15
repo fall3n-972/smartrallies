@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingshot rally countdown</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1f1e1c;--mut:#6b6a65;--bd:#dedcd4;--acc:#0f6e56;--err:#c93b3a;--r:#BA7517;--rb:#FAEEDA;--rt:#633806;--m:#993556;--mb:#FBEAF0;--mt:#72243E}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--card:#262624;--tx:#ecebe6;--mut:#a3a29b;--bd:#3d3d3a;--acc:#5dcaa5;--err:#f09595;--r:#EF9F27;--rb:#412402;--rt:#FAC775;--m:#D4537E;--mb:#4B1528;--mt:#ED93B1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px 14px}
+main{max-width:520px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:21px;font-weight:600;margin:0}
+.top select{width:auto;padding:5px 8px;font-size:14px}
+.by{color:var(--mut);font-size:13px;margin:2px 0 16px}
+.cd{border:2px solid var(--r);background:var(--rb);color:var(--rt);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.cd.march{border-color:var(--m);background:var(--mb);color:var(--mt)}
+.cd .lbl{flex:1;min-width:0;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd .time{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;min-width:130px;text-align:center}
+.cd .time.done{color:var(--err)}
+.cd button{font-size:26px;line-height:1;padding:10px 14px;min-width:58px;border-radius:10px;border:1.5px solid currentColor;background:var(--card);color:inherit;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-top:14px}
+.grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit}
+input.bad{border-color:var(--err)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 14px;cursor:pointer}
+.btn.primary{background:var(--acc);color:var(--card);border-color:var(--acc);font-weight:600}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.msg{font-size:13px;color:var(--err);margin-top:8px;min-height:18px}
+#vid{display:none;width:240px;max-width:100%;aspect-ratio:480/150;border-radius:8px;margin-top:10px;background:#000}#vid.on{display:block}
+@media (max-width:480px){.cd{flex-wrap:wrap;justify-content:space-between}.cd .lbl{flex:1 1 100%;white-space:normal}.cd .time{text-align:left}.grid{grid-template-columns:1fr 1fr}.grid>div:first-child{grid-column:1/-1}.cd .time{font-size:38px;min-width:110px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1 id="tTitle"></h1>
+    <select id="langSel" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ko">한국어</option><option value="zh">中文（简体）</option></select></div>
+  <div class="by">by [REV] #2168</div>
+
+  <div class="cd" id="cd"><span class="lbl" id="lbl"></span><span class="time" id="time">04:00</span><button id="play" aria-label="Start">▶</button></div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label for="name" id="lName"></label><input id="name" maxlength="30"></div>
+      <div><label for="start" id="lStart"></label><input id="start" value="04:00"></div>
+      <div><label for="march" id="lMarch"></label><input id="march" placeholder="0:27"></div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="pip"></button>
+      <button class="btn" id="vpip"></button>
+      <button class="btn" id="reset"></button>
+    </div>
+    <div class="msg" id="msg"></div><video id="vid" muted playsinline autoplay></video>
+    <p class="note" id="n1"></p>
+    <p class="note" id="n2"></p>
+    <p class="note" id="n3"></p>
+  </div>
+  <canvas id="cv" width="480" height="150" hidden></canvas>
+  
+</main>
+<script>
+const L={
+en:{title:"Rally countdown",name:"Leader name",start:"Start time",march:"Leader march (s or m:ss)",pip:"⧉ Show over the game",reset:"↺ Reset",rally:"Rally",march2:"March",rallyN:"Rally {r}",marchN:"March {r}",n1:"Press ▶ when the leader's rally timer in the game shows the start time (04:00 by default, or type your own, e.g. 02:39). At 00:00 it continues with the leader's march timer.",n2:"“Show over the game” opens a small floating window (picture-in-picture) that stays on top of other apps. Use its ▶/⏸ button to start or pause.",noPip:"Picture-in-picture is not available in this browser. Try Chrome, Edge or Safari.",pipErr:"The floating window could not be opened here. Open this page directly in Chrome, Edge or Safari.",bad:"Enter a time such as 04:00 or 159"},
+fr:{title:"Compte à rebours de ralliement",name:"Nom du leader",start:"Temps de départ",march:"Marche du leader (s ou m:ss)",pip:"⧉ Afficher par-dessus le jeu",reset:"↺ Réinitialiser",rally:"Ralliement",march2:"Marche",rallyN:"Ralliement de {r}",marchN:"Marche de {r}",n1:"Appuyez sur ▶ quand le compteur du ralliement du leader dans le jeu affiche le temps de départ (04:00 par défaut, ou tapez le vôtre, par ex. 02:39). À 00:00, le décompte continue avec le compteur de marche du leader.",n2:"« Afficher par-dessus le jeu » ouvre une petite fenêtre flottante (image dans l'image) qui reste au premier plan au-dessus des autres applis. Son bouton ▶/⏸ démarre ou met en pause.",noPip:"L'image dans l'image n'est pas disponible dans ce navigateur. Essayez Chrome, Edge ou Safari.",pipErr:"La fenêtre flottante n'a pas pu s'ouvrir ici. Ouvrez cette page directement dans Chrome, Edge ou Safari.",bad:"Saisissez un temps comme 04:00 ou 159"},
+es:{title:"Cuenta atrás del rally",name:"Nombre del líder",start:"Tiempo inicial",march:"Marcha del líder (s o m:ss)",pip:"⧉ Mostrar sobre el juego",reset:"↺ Reiniciar",rally:"Rally",march2:"Marcha",rallyN:"Rally de {r}",marchN:"Marcha de {r}",n1:"Pulsa ▶ cuando el contador del rally del líder en el juego muestre el tiempo inicial (04:00 por defecto, o escribe el tuyo, p. ej. 02:39). En 00:00 continúa con el contador de marcha del líder.",n2:"«Mostrar sobre el juego» abre una pequeña ventana flotante (imagen en imagen) que queda encima de las demás apps. Su botón ▶/⏸ inicia o pausa.",noPip:"La imagen en imagen no está disponible en este navegador. Prueba Chrome, Edge o Safari.",pipErr:"No se pudo abrir la ventana flotante aquí. Abre esta página directamente en Chrome, Edge o Safari.",bad:"Escribe un tiempo como 04:00 o 159"},
+pt:{title:"Contagem do rally",name:"Nome do líder",start:"Tempo inicial",march:"Marcha do líder (s ou m:ss)",pip:"⧉ Mostrar sobre o jogo",reset:"↺ Reiniciar",rally:"Rally",march2:"Marcha",rallyN:"Rally de {r}",marchN:"Marcha de {r}",n1:"Toque em ▶ quando o contador do rally do líder no jogo mostrar o tempo inicial (04:00 por padrão, ou digite o seu, ex. 02:39). Em 00:00 continua com o contador de marcha do líder.",n2:"“Mostrar sobre o jogo” abre uma pequena janela flutuante (picture-in-picture) que fica por cima dos outros apps. O botão ▶/⏸ inicia ou pausa.",noPip:"Picture-in-picture não está disponível neste navegador. Tente Chrome, Edge ou Safari.",pipErr:"Não foi possível abrir a janela flutuante aqui. Abra esta página diretamente no Chrome, Edge ou Safari.",bad:"Digite um tempo como 04:00 ou 159"},
+de:{title:"Rally-Countdown",name:"Name des Leaders",start:"Startzeit",march:"Marsch des Leaders (s oder m:ss)",pip:"⧉ Über dem Spiel anzeigen",reset:"↺ Zurücksetzen",rally:"Rally",march2:"Marsch",rallyN:"Rally von {r}",marchN:"Marsch von {r}",n1:"Drücke ▶, wenn der Rally-Timer des Leaders im Spiel die Startzeit zeigt (Standard 04:00 oder eigene, z. B. 02:39). Bei 00:00 geht es mit dem Marsch-Timer des Leaders weiter.",n2:"„Über dem Spiel anzeigen“ öffnet ein kleines schwebendes Fenster (Bild-im-Bild), das über anderen Apps bleibt. Mit ▶/⏸ startest oder pausierst du.",noPip:"Bild-im-Bild ist in diesem Browser nicht verfügbar. Versuche Chrome, Edge oder Safari.",pipErr:"Das schwebende Fenster konnte hier nicht geöffnet werden. Öffne die Seite direkt in Chrome, Edge oder Safari.",bad:"Gib eine Zeit wie 04:00 oder 159 ein"},
+ko:{title:"랠리 카운트다운",name:"리더 이름",start:"시작 시간",march:"리더 행군 (초 또는 분:초)",pip:"⧉ 게임 위에 표시",reset:"↺ 초기화",rally:"랠리",march2:"행군",rallyN:"{r} 랠리",marchN:"{r} 행군",n1:"게임에서 리더의 랠리 타이머가 시작 시간(기본 04:00, 또는 직접 입력, 예: 02:39)을 표시할 때 ▶를 누르세요. 00:00이 되면 리더의 행군 타이머로 이어집니다.",n2:"“게임 위에 표시”는 다른 앱 위에 떠 있는 작은 창(PIP)을 엽니다. ▶/⏸ 버튼으로 시작하거나 일시정지합니다.",noPip:"이 브라우저에서는 PIP를 사용할 수 없습니다. Chrome, Edge 또는 Safari를 사용해 보세요.",pipErr:"여기서는 떠 있는 창을 열 수 없습니다. Chrome, Edge 또는 Safari에서 이 페이지를 직접 여세요.",bad:"04:00 또는 159처럼 입력하세요"},
+zh:{title:"集结倒计时",name:"队长名称",start:"起始时间",march:"队长行军（秒 或 分:秒）",pip:"⧉ 显示在游戏上方",reset:"↺ 重置",rally:"集结",march2:"行军",rallyN:"{r} 集结",marchN:"{r} 行军",n1:"当游戏中队长的集结计时器显示起始时间时按 ▶（默认 04:00，或自行输入，例如 02:39）。到 00:00 后会接着显示队长的行军计时。",n2:"“显示在游戏上方”会打开一个悬浮在其他应用之上的小窗口（画中画）。用 ▶/⏸ 按钮开始或暂停。",noPip:"此浏览器不支持画中画。请试试 Chrome、Edge 或 Safari。",pipErr:"此处无法打开悬浮窗口。请直接在 Chrome、Edge 或 Safari 中打开此页面。",bad:"请输入时间，例如 04:00 或 159"}};
+const VB={"en": "▣ Video window (full-screen games)", "fr": "▣ Fenêtre vidéo (jeu en plein écran)", "es": "▣ Ventana de vídeo (juego a pantalla completa)", "pt": "▣ Janela de vídeo (jogo em tela cheia)", "de": "▣ Videofenster (Spiel im Vollbild)", "ko": "▣ 동영상 창 (전체 화면 게임)", "zh": "▣ 视频窗口（全屏游戏）"},VN={"en": "On a Mac with the game in full screen, use “Video window”, preferably in Safari. On iPhone, open this page in Safari (not in the WhatsApp or Files preview).", "fr": "Sur Mac avec le jeu en plein écran, utilisez « Fenêtre vidéo », de préférence dans Safari. Sur iPhone, ouvrez cette page dans Safari (pas dans l'aperçu de WhatsApp ou de Fichiers).", "es": "En Mac con el juego a pantalla completa, usa «Ventana de vídeo», preferiblemente en Safari. En iPhone, abre esta página en Safari (no en la vista previa de WhatsApp o Archivos).", "pt": "No Mac com o jogo em tela cheia, use “Janela de vídeo”, de preferência no Safari. No iPhone, abra esta página no Safari (não na prévia do WhatsApp ou do Arquivos).", "de": "Auf dem Mac mit Spiel im Vollbild „Videofenster“ verwenden, am besten in Safari. Auf dem iPhone diese Seite in Safari öffnen (nicht in der Vorschau von WhatsApp oder Dateien).", "ko": "Mac에서 게임이 전체 화면이면 “동영상 창”을 사용하세요(가능하면 Safari). iPhone에서는 WhatsApp이나 파일 미리보기가 아닌 Safari에서 이 페이지를 여세요.", "zh": "在 Mac 上游戏全屏时，请使用“视频窗口”，最好用 Safari。在 iPhone 上，请用 Safari 打开此页面（不要用 WhatsApp 或“文件”的预览）。"};
+const $=id=>document.getElementById(id);
+let lang='en';try{lang=localStorage.getItem('ks-cd-lang')||''}catch(e){}
+if(!L[lang]){const n=(navigator.language||'en').slice(0,2).toLowerCase();lang=L[n]?n:'en'}
+const t=k=>L[lang][k]||L.en[k];
+try{const s=JSON.parse(localStorage.getItem('ks-cd')||'{}');if(s.name)$('name').value=s.name;if(s.march)$('march').value=s.march}catch(e){}
+function store(){try{localStorage.setItem('ks-cd',JSON.stringify({name:$('name').value,march:$('march').value}))}catch(e){}}
+function parseT(s){s=String(s).trim();if(!s)return NaN;if(s.includes(':')){const p=s.split(':');if(p.length!==2||p[1]==='')return NaN;const m=+p[0],x=+p[1];if(!Number.isFinite(m)||!Number.isFinite(x)||m<0||x<0||x>=60)return NaN;return m*60+x}const n=+s;return Number.isFinite(n)&&n>=0?n:NaN}
+const fmt=v=>{v=Math.max(0,Math.round(v));return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')};
+
+let run=false,end=0,rem=0,marchS=0,phase='rally',edited=true,done=false,timer=null;
+function label(){const n=$('name').value.trim();return phase==='march'?(n?t('marchN').replace('{r}',n):t('march2')):(n?t('rallyN').replace('{r}',n):t('rally'))}
+function shown(r){if(r>marchS){phase='rally';return fmt(Math.floor(r-marchS))}phase=marchS>0?'march':'rally';return fmt(phase==='march'?Math.ceil(r-1e-6):Math.floor(r))}
+function paint(){const r=run?Math.max(0,(end-performance.now())/1000):rem;const txt=(edited&&!run&&!done)?fmt(parseT($('start').value)||0):shown(r);
+$('time').textContent=txt;$('time').classList.toggle('done',done);$('cd').classList.toggle('march',phase==='march'&&(!edited||done));$('lbl').textContent=(edited&&!run&&!done)?(($('name').value.trim()?t('rallyN').replace('{r}',$('name').value.trim()):t('rally'))):label();
+const b=$('play');b.textContent=run?'⏸':'▶';drawCanvas(txt);paintDoc(txt);if(stream){const want=run;if(want===vid.paused){vid._sys=true;want?vid.play().catch(()=>{}).finally(()=>vid._sys=false):(vid.pause(),vid._sys=false)}}
+if('mediaSession' in navigator){try{navigator.mediaSession.playbackState=run?'playing':'paused'}catch(e){}}}
+function tick(){if(!run)return;const r=(end-performance.now())/1000;if(r<=0){run=false;rem=0;done=true;edited=true;clearInterval(timer);phase=marchS>0?'march':'rally'}paint()}
+function toggle(){$('msg').textContent='';if(run){rem=Math.max(0,(end-performance.now())/1000);run=false;clearInterval(timer);edited=false;paint();return}
+let total;if(!edited&&rem>0){total=rem}else{const v=parseT($('start').value);if(isNaN(v)||v<=0){$('start').classList.add('bad');$('msg').textContent=t('bad');return}
+const m=parseT($('march').value);marchS=isNaN(m)?0:m;phase='rally';total=v+0.5+marchS}
+done=false;$('start').classList.remove('bad');end=performance.now()+total*1000;run=true;edited=false;clearInterval(timer);timer=setInterval(tick,200);paint()}
+function reset(){run=false;clearInterval(timer);rem=0;done=false;edited=true;phase='rally';$('start').value='04:00';$('start').classList.remove('bad');$('msg').textContent='';paint()}
+$('play').onclick=toggle;$('reset').onclick=reset;
+$('start').oninput=()=>{if(!run){edited=true;done=false;phase='rally';$('start').classList.remove('bad');paint()}};
+$('name').oninput=()=>{store();paint()};$('march').oninput=()=>{store()};
+document.addEventListener('visibilitychange',paint);
+
+// canvas + picture-in-picture
+const cv=$('cv'),cx=cv.getContext('2d');
+function drawCanvas(txt){const m=phase==='march'&&(!edited||done);const bg=m?'#4B1528':'#412402',fg=m?'#ED93B1':'#FAC775',ring=m?'#D4537E':'#EF9F27';
+cx.fillStyle=bg;cx.fillRect(0,0,cv.width,cv.height);cx.strokeStyle=ring;cx.lineWidth=6;cx.strokeRect(3,3,cv.width-6,cv.height-6);
+cx.fillStyle=fg;cx.textAlign='center';cx.font='600 26px system-ui,-apple-system,"Segoe UI",sans-serif';cx.fillText($('lbl').textContent,cv.width/2,40,cv.width-30);
+cx.fillStyle=done?'#F09595':'#ffffff';cx.font='700 78px system-ui,-apple-system,"Segoe UI",sans-serif';cx.fillText(txt,cv.width/2,124);
+}
+const vid=$('vid');let stream=null,dpw=null;
+function syncVideo(){if(!stream)return;if(run){vid.play().catch(()=>{})}else{try{vid.pause()}catch(e){}}}
+function pipOk(){return document.pictureInPictureEnabled&&typeof vid.requestPictureInPicture==='function'&&typeof cv.captureStream==='function'}
+function buildDoc(w){const d=w.document;d.title=t('title');const st=d.createElement('style');st.textContent=`html,body{margin:0;height:100%;background:#412402;color:#FAC775;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body.m{background:#4B1528;color:#ED93B1}.w{height:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;box-sizing:border-box;border:4px solid #EF9F27}body.m .w{border-color:#D4537E}
+.c{flex:1;min-width:0;text-align:center}.l{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t{font-weight:700;font-size:44px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}.t.d{color:#F09595}
+.b{display:flex;flex-direction:column;gap:6px}button{font-size:22px;line-height:1;width:52px;height:40px;border-radius:8px;border:1.5px solid currentColor;background:rgba(255,255,255,.08);color:inherit;cursor:pointer}button.s{font-size:16px;height:30px}`;
+d.head.appendChild(st);d.body.innerHTML='<div class="w"><div class="c"><div class="l" id="pl"></div><div class="t" id="pt"></div></div><div class="b"><button id="pp"></button><button id="pr" class="s">↺</button></div></div>';
+d.getElementById('pp').onclick=toggle;d.getElementById('pr').onclick=reset}
+function paintDoc(txt){if(!dpw)return;const d=dpw.document;const m=phase==='march'&&(!edited||done);d.body.classList.toggle('m',m);
+const pl=d.getElementById('pl'),pt=d.getElementById('pt'),pp=d.getElementById('pp');if(!pl)return;pl.textContent=$('lbl').textContent;pt.textContent=txt;pt.classList.toggle('d',done);pp.textContent=run?'⏸':'▶'}
+$('pip').onclick=async()=>{$('msg').textContent='';
+if(dpw){dpw.close();dpw=null;return}
+if(window.documentPictureInPicture&&typeof documentPictureInPicture.requestWindow==='function'){try{dpw=await documentPictureInPicture.requestWindow({width:360,height:130});buildDoc(dpw);dpw.addEventListener('pagehide',()=>{dpw=null});paint();return}catch(e){dpw=null}}
+openVideoPip()};
+async function openVideoPip(){$('msg').textContent='';if(!pipOk()){$('msg').textContent=t('noPip');return}
+try{if(document.pictureInPictureElement){await document.exitPictureInPicture();return}
+if(!stream){stream=cv.captureStream(10);vid.srcObject=stream}vid.classList.add('on');paint();await vid.play();await vid.requestPictureInPicture();if(!run)vid.pause()}catch(e){$('msg').textContent=t('pipErr')}}
+$('vpip').onclick=()=>{if(dpw){dpw.close();dpw=null}openVideoPip()};
+vid.addEventListener('play',()=>{if(document.pictureInPictureElement===vid&&!run&&!vid._sys)toggle()});
+vid.addEventListener('pause',()=>{if(document.pictureInPictureElement===vid&&run&&!vid._sys)toggle()});
+if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('play',()=>{if(!run)toggle()});navigator.mediaSession.setActionHandler('pause',()=>{if(run)toggle()})}catch(e){}}
+setInterval(()=>{if(document.pictureInPictureElement||dpw)paint()},250);
+function applyLang(){document.documentElement.lang=lang;$('langSel').value=lang;document.title=t('title');$('tTitle').textContent=t('title');$('lName').textContent=t('name');$('lStart').textContent=t('start');$('lMarch').textContent=t('march');$('pip').textContent=t('pip');$('reset').textContent=t('reset');$('n1').textContent=t('n1');$('n2').textContent=t('n2');$('vpip').textContent=VB[lang]||VB.en;$('n3').textContent=VN[lang]||VN.en;paint()}
+$('langSel').onchange=e=>{lang=e.target.value;try{localStorage.setItem('ks-cd-lang',lang)}catch(x){}applyLang()};
+applyLang();
+</script>
+</body>
+</html>

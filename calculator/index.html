@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingshot rally reinforcement timer</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1f1e1c;--mut:#6b6a65;--bd:#dedcd4;--acc:#0f6e56;--accbg:#e1f5ee;--warn:#854f0b;--pur:#534ab7;--purbg:#eeedfe;--err:#c93b3a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1a;--card:#262624;--tx:#ecebe6;--mut:#a3a29b;--bd:#3d3d3a;--acc:#5dcaa5;--accbg:#0b3a2f;--warn:#fac775;--pur:#afa9ec;--purbg:#2b2760;--err:#f09595}}
+*{box-sizing:border-box}
+html[lang=ko] body{word-break:keep-all}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px}
+main{max-width:720px;margin:0 auto}
+h1{font-size:24px;font-weight:600;margin:0 0 4px}
+p.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px;margin-bottom:16px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.head h2{font-size:16px;font-weight:600;margin:0}
+.by{font-size:14px;color:var(--mut);text-align:right;line-height:1.35;white-space:nowrap}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.top h1{min-width:0;overflow-wrap:anywhere}
+.top select{width:auto;padding:6px 8px;font-size:14px;flex:none}
+.grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.err{color:var(--err);font-size:12px;min-height:16px}
+.msg{font-size:13px;color:var(--acc);align-self:center;min-height:18px}
+.msg.bad{color:var(--err)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mut);text-align:left;font-weight:500;padding:4px 6px}
+td{padding:5px 6px;vertical-align:middle}
+td input{padding:7px 8px}
+.res{font-weight:600}
+.res.before{color:var(--acc)}
+.res.after{color:var(--warn)}
+.res small{display:block;font-weight:400;color:var(--mut);font-size:12px;white-space:normal}
+button{font:inherit;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--acc);color:var(--card);border-color:var(--acc)}
+button.danger{color:var(--err)}
+button.x{padding:4px 9px;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.formula{background:var(--purbg);color:var(--pur);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:4px}
+.note{font-size:13px;color:var(--mut)}
+.empty{color:var(--mut);font-size:14px;padding:10px 6px}
+@media (max-width:520px){
+body{padding:16px 10px}.card{padding:14px}
+.grid3{grid-template-columns:1fr 1fr}.grid3>div:first-child{grid-column:1/-1}
+thead{display:none}table,tbody{display:block}
+tr{display:grid;grid-template-columns:1fr 60px 40px;gap:6px;padding:10px 0;border-bottom:1px solid var(--bd)}
+tr:last-child{border-bottom:none}
+td{padding:0}td:nth-child(1){grid-column:1/-1;grid-row:1}td:nth-child(2){grid-column:1;grid-row:2}td:nth-child(4){grid-column:2;grid-row:2}td:nth-child(5){grid-column:3;grid-row:2}
+td.res{grid-column:1/-1;grid-row:3;font-size:17px}
+button.x{width:100%;height:100%}
+.row button{flex:1 1 100%}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.tab{flex:1 1 auto;border:1.5px solid var(--c);background:var(--cb);color:var(--ct);font-weight:500;padding:8px 10px;border-radius:8px}
+.tab.on{background:var(--c);color:#fff;border-color:var(--c)}
+.t-castle{--c:#BA7517;--cb:#FAEEDA;--ct:#633806}.t-north{--c:#185FA5;--cb:#E6F1FB;--ct:#0C447C}.t-south{--c:#A32D2D;--cb:#FCEBEB;--ct:#791F1F}.t-east{--c:#3B6D11;--cb:#EAF3DE;--ct:#27500A}.t-west{--c:#534AB7;--cb:#EEEDFE;--ct:#3C3489}
+@media (prefers-color-scheme:dark){.t-castle{--c:#BA7517;--cb:#412402;--ct:#FAC775}.t-north{--c:#378ADD;--cb:#042C53;--ct:#85B7EB}.t-south{--c:#E24B4A;--cb:#501313;--ct:#F09595}.t-east{--c:#639922;--cb:#173404;--ct:#97C459}.t-west{--c:#7F77DD;--cb:#26215C;--ct:#AFA9EC}}
+main .card{border:2px solid var(--c)}
+.tabname{display:inline-block;background:var(--cb);color:var(--ct);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:500;margin-left:6px;vertical-align:middle}
+.nmw{display:flex;align-items:center;gap:6px}.nmw input{flex:1;min-width:0}.tgb{flex:none;font-size:12px;font-weight:600;color:var(--ct);background:var(--cb);border:1px solid var(--c);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.rgrp{width:100%;padding:6px 4px;font-size:14px}
+.dlg{border:2px solid var(--c);border-radius:12px;padding:14px;margin-top:12px;background:var(--bg)}
+.dlg h3{font-size:15px;margin:0 0 8px}
+.chk{max-height:320px;overflow:auto;border:1px solid var(--bd);border-radius:8px;background:var(--card);padding:4px 8px}
+.chk label{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--tx);margin:0;padding:6px 0;border-bottom:1px solid var(--bd)}
+.chk label:last-child{border-bottom:none}
+.chk input{width:18px;height:18px;flex:none}
+.chk .tg{margin-left:auto;color:var(--mut);font-size:13px}
+#fileIn{display:none}
+.adv{margin-top:14px;border-top:1px solid var(--bd);padding-top:12px}
+.advchk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--tx);margin:0;cursor:pointer}
+.advchk input{width:18px;height:18px}
+.rlrow{display:grid;grid-template-columns:1fr 150px;gap:10px;margin-top:10px;align-items:end}
+.arr{margin-top:12px;border-radius:8px;background:var(--cb);color:var(--ct);padding:10px 12px}
+.arr h3{font-size:14px;margin:0 0 6px}
+.arr ol{margin:0;padding:0;list-style:none}
+.arr li{padding:6px 0;border-top:1px solid var(--c)}
+.arr li:first-child{border-top:none}
+.arr .pos{font-weight:600;margin-right:6px}
+.arr .sub2{display:block;font-size:13px;opacity:.85}
+.arr .warn{color:var(--err);font-weight:600}
+.slot{margin-top:12px;border:1.5px solid var(--c);border-radius:8px;padding:10px 12px;background:var(--card)}
+.slot h4{font-size:14px;margin:0 0 8px;color:var(--ct)}
+.slot ul{list-style:none;margin:8px 0 0;padding:0}
+.slot li{padding:5px 0;border-top:1px solid var(--bd);font-size:15px}
+.slot li .when{font-weight:600;color:var(--acc)}
+.slot li .when.late{color:var(--warn)}
+.slot .warn{color:var(--err);font-weight:600;font-size:13px}
+main.advon td.res,main.advon th.thw,main.advon #copy,main.advon .offcol,main.advon .formula{display:none}
+@media (max-width:520px){.rlrow{grid-template-columns:1fr 110px}}
+.head{flex-wrap:wrap}.head h2{flex:1 1 0;min-width:0}.head .by{margin-left:auto}
+.cd{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ct);background:var(--cb);border:1.5px solid var(--c);border-radius:8px;padding:4px 6px 4px 10px}
+.cd .cdl{font-weight:600;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.cd input{width:72px;padding:5px 6px;font-size:17px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;background:var(--card)}
+.cd input.run{color:var(--c);border-color:var(--c)}
+.cd input.bad{border-color:var(--err)}
+.cd input.done{color:var(--err)}
+.cd.march{--c:#993556;--cb:#FBEAF0;--ct:#72243E}
+@media (prefers-color-scheme:dark){.cd.march{--c:#D4537E;--cb:#4B1528;--ct:#ED93B1}}
+.cd.march .cdl::before{content:'';}
+.cd button{padding:4px 10px;font-size:20px;line-height:1;min-width:40px}
+@media (max-width:520px){.head .cd{order:3;flex:1 1 100%;justify-content:space-between}.cd .cdl{max-width:none;flex:1}}
+</style>
+</head>
+<body>
+<main id="main" class="t-castle">
+<div class="top"><h1 data-i="title"></h1><select id="langSel" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ko">한국어</option><option value="zh">中文（简体）</option></select></div>
+<p class="sub" data-i="sub"></p>
+<div class="tabs" id="tabs" role="tablist"></div>
+
+<div class="card">
+  <div class="head"><h2><span data-i="rallySettings"></span><span class="tabname" id="tn1"></span></h2><div class="cd" id="cdBox"><span class="cdl" id="cdLbl"></span><input id="cdIn" value="04:00" aria-label="Countdown"><button id="cdBtn">▶</button></div><span class="by">by [REV]<br>#2168</span></div>
+  <label for="leaderSel" data-i="rallyLeader"></label>
+  <select id="leaderSel"></select>
+  <div style="height:12px"></div>
+  <div class="grid3">
+    <div><label for="lname" data-i="leaderName"></label><input id="lname" data-ph="namePh" maxlength="30"><div class="err" id="nameErr"></div></div>
+    <div><label for="lead" data-i="march"></label><input id="lead" data-ph="marchPh"><div class="err" id="leadErr"></div></div>
+    <div class="offcol"><label for="off" data-i="arriveAfter"></label><input id="off" value="2" inputmode="numeric"><div class="err" id="offErr"></div></div>
+  </div>
+  <div class="row" style="margin-top:2px">
+    <button id="saveLeader" class="primary"></button>
+    <button id="delLeader" class="danger" data-i="deleteLeader"></button>
+    <span class="msg" id="leaderMsg"></span>
+  </div>
+  <div class="formula" style="margin-top:12px" data-i="formula"></div>
+  <div class="adv">
+    <label class="advchk"><input type="checkbox" id="advOn"><span data-i="advMode"></span></label>
+    <div id="advBox" hidden>
+      <div class="rlrow"><div><label for="rl0" data-i="rl1"></label><select id="rl0"></select></div><div></div></div>
+      <div class="rlrow"><div><label for="rl1" data-i="rl2"></label><select id="rl1"></select></div><div><label for="gap0" data-i="gap1"></label><input id="gap0" inputmode="numeric" placeholder="0"></div></div>
+      <div class="rlrow"><div><label for="rl2" data-i="rl3"></label><select id="rl2"></select></div><div><label for="gap1" data-i="gap2"></label><input id="gap1" inputmode="numeric" placeholder="0"></div></div>
+      <p class="note" style="margin:10px 0 0" data-i="rallyDur"></p>
+      <div class="arr" id="arrBox"></div>
+      <div id="planBox"></div>
+      <div class="row"><button id="copyPlan" class="primary" data-i="copyPlan"></button><span class="msg" id="planMsg"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="head"><h2><span data-i="reinforcing"></span><span class="tabname" id="tn2"></span></h2></div>
+  <label for="groupSel" data-i="group"></label>
+  <select id="groupSel"></select>
+  <div style="height:12px"></div>
+  <table>
+    <thead><tr><th style="width:32%" data-i="thPlayer"></th><th style="width:18%" data-i="thMarch"></th><th class="thw" data-i="thWhen"></th><th data-i="group"></th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="row">
+    <button id="add" data-i="addPlayer"></button>
+    <button id="copy" class="primary" data-i="copy"></button>
+    <span class="msg" id="toast"></span>
+  </div>
+  <div class="row">
+    <button id="importBtn" data-i="importBtn"></button>
+    <button id="resetBtn" class="danger" data-i="reset"></button>
+    <input type="file" id="fileIn" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <span class="msg" id="ioMsg"></span>
+  </div>
+  <div class="dlg" id="dlg" hidden>
+    <h3 data-i="importTitle"></h3>
+    <div class="row" style="margin:0 0 8px"><button id="selAll" data-i="all"></button><button id="selNone" data-i="none"></button></div>
+    <div class="chk" id="chkList"></div>
+    <div class="row"><button id="doImport" class="primary"></button><button id="cancelImport" data-i="cancel"></button></div>
+  </div>
+</div>
+
+<p class="note" data-i="note1"></p>
+<p class="note" data-tn="tabNote"></p>
+<p class="note" data-i="note2"></p>
+</main>
+<script>
+const I18N={
+en:{title:"Rally reinforcement timer",sub:"Kingshot – find out when to send your reinforcements so they land just after the rally leader.",rallySettings:"Rally settings",rallyLeader:"Rally leader",leaderName:"Leader name",namePh:"Name",march:"March time",marchPh:"sec or m:ss",arriveAfter:"Arrive after (sec)",saveLeader:"Save leader",updateLeader:"Update leader",deleteLeader:"Delete leader",confirmDelete:"Tap again to delete",formula:"Send when countdown shows = your march − leader march − delay",reinforcing:"Reinforcing players",group:"Group",thPlayer:"Player",thMarch:"March time",thWhen:"When to send",addPlayer:"+ Add player",copy:"Copy schedule for Discord",note1:"Green = send during the rally countdown, when the timer shows that value. Orange = the player is closer than the leader: wait until the rally departs (00:00), then send after that many seconds. Network lag can shift things by a second or two, which is what the delay is for.",note2:"Leaders and groups are saved in this browser on this device only. Up to 8 leaders and 3 groups.",newLeader:"+ New leader",newLeaderFull:"+ New leader (limit of 8 reached)",leaderOpt:"{n} – {m} march, +{d} s",groupOpt:(g,n)=>"Group "+g+" ("+n+" player"+(n===1?"":"s")+")",playerPh:"Player name",marchShortPh:"March",empty:"No players in this group yet – tap “+ Add player”.",enterMarch:"Enter a march time",invalid:"Invalid time",errLead:"Seconds (20) or m:ss (0:20)",errOff:"Number of seconds",errName:"Enter a name",errDup:"This name already exists",fixTimes:"Fix the times first",updated:"Leader updated",saved:"Leader saved",limit:"Limit of 8 leaders reached",deleted:"Leader deleted",fixSettings:"Fix the rally settings first",noPlayers:"No players with a march time in this group",copied:"Copied!",copyBlocked:"Copy blocked by the browser",countdown:"Countdown {t}",after:"+{s} s after departure",txtBefore:"send when the rally countdown shows {t}",txtAfter:"send {s} s after the rally departs (00:00)",header:"**Rally timing – {ln}** ({L} s march) · **Group {g}** lands +{o} s after the leader",line:"• {n} ({m} s march): {txt}",defLeader:"Rally leader",defPlayer:"Player",secU:" s"},
+fr:{title:"Calculateur de renforts de ralliement",sub:"Kingshot – trouvez quand envoyer vos renforts pour qu'ils arrivent juste après le leader du ralliement.",rallySettings:"Paramètres du ralliement",rallyLeader:"Leader du ralliement",leaderName:"Nom du leader",namePh:"Nom",march:"Temps de marche",marchPh:"s ou m:ss",arriveAfter:"Arrivée après (s)",saveLeader:"Enregistrer le leader",updateLeader:"Mettre à jour le leader",deleteLeader:"Supprimer le leader",confirmDelete:"Appuyez à nouveau pour supprimer",formula:"Envoyer quand le compteur affiche = votre marche − marche du leader − délai",reinforcing:"Joueurs en renfort",group:"Groupe",thPlayer:"Joueur",thMarch:"Temps de marche",thWhen:"Quand envoyer",addPlayer:"+ Ajouter un joueur",copy:"Copier le planning pour Discord",note1:"Vert = envoyer pendant le compte à rebours du ralliement, quand le compteur affiche cette valeur. Orange = le joueur est plus proche que le leader : attendre le départ du ralliement (00:00), puis envoyer après ce nombre de secondes. La latence réseau peut décaler d'une ou deux secondes, d'où le délai.",note2:"Les leaders et les groupes sont enregistrés uniquement dans ce navigateur, sur cet appareil. Jusqu'à 8 leaders et 3 groupes.",newLeader:"+ Nouveau leader",newLeaderFull:"+ Nouveau leader (limite de 8 atteinte)",leaderOpt:"{n} – marche {m}, +{d} s",groupOpt:(g,n)=>"Groupe "+g+" ("+n+" joueur"+(n>1?"s":"")+")",playerPh:"Nom du joueur",marchShortPh:"Marche",empty:"Aucun joueur dans ce groupe – appuyez sur « + Ajouter un joueur ».",enterMarch:"Saisissez un temps de marche",invalid:"Temps invalide",errLead:"Secondes (20) ou m:ss (0:20)",errOff:"Nombre de secondes",errName:"Saisissez un nom",errDup:"Ce nom existe déjà",fixTimes:"Corrigez d'abord les temps",updated:"Leader mis à jour",saved:"Leader enregistré",limit:"Limite de 8 leaders atteinte",deleted:"Leader supprimé",fixSettings:"Corrigez d'abord les paramètres",noPlayers:"Aucun joueur avec un temps de marche dans ce groupe",copied:"Copié !",copyBlocked:"Copie bloquée par le navigateur",countdown:"Compteur {t}",after:"+{s} s après le départ",txtBefore:"envoyer quand le compteur du ralliement affiche {t}",txtAfter:"envoyer {s} s après le départ du ralliement (00:00)",header:"**Timing du ralliement – {ln}** (marche {L} s) · le **groupe {g}** arrive {o} s après le leader",line:"• {n} (marche {m} s) : {txt}",defLeader:"Leader",defPlayer:"Joueur"},
+es:{title:"Calculadora de refuerzos de rally",sub:"Kingshot – descubre cuándo enviar tus refuerzos para que lleguen justo después del líder del rally.",rallySettings:"Ajustes del rally",rallyLeader:"Líder del rally",leaderName:"Nombre del líder",namePh:"Nombre",march:"Tiempo de marcha",marchPh:"s o m:ss",arriveAfter:"Llegar después (s)",saveLeader:"Guardar líder",updateLeader:"Actualizar líder",deleteLeader:"Eliminar líder",confirmDelete:"Toca de nuevo para eliminar",formula:"Enviar cuando el contador marque = tu marcha − marcha del líder − retraso",reinforcing:"Jugadores de refuerzo",group:"Grupo",thPlayer:"Jugador",thMarch:"Tiempo de marcha",thWhen:"Cuándo enviar",addPlayer:"+ Añadir jugador",copy:"Copiar horario para Discord",note1:"Verde = enviar durante la cuenta atrás del rally, cuando el contador marque ese valor. Naranja = el jugador está más cerca que el líder: espera a que salga el rally (00:00) y envía tras esos segundos. La latencia de red puede desplazar uno o dos segundos; para eso sirve el retraso.",note2:"Los líderes y grupos se guardan solo en este navegador, en este dispositivo. Hasta 8 líderes y 3 grupos.",newLeader:"+ Nuevo líder",newLeaderFull:"+ Nuevo líder (límite de 8 alcanzado)",leaderOpt:"{n} – marcha {m}, +{d} s",groupOpt:(g,n)=>"Grupo "+g+" ("+n+" jugador"+(n===1?"":"es")+")",playerPh:"Nombre del jugador",marchShortPh:"Marcha",empty:"Aún no hay jugadores en este grupo – toca «+ Añadir jugador».",enterMarch:"Introduce un tiempo de marcha",invalid:"Tiempo no válido",errLead:"Segundos (20) o m:ss (0:20)",errOff:"Número de segundos",errName:"Introduce un nombre",errDup:"Este nombre ya existe",fixTimes:"Corrige primero los tiempos",updated:"Líder actualizado",saved:"Líder guardado",limit:"Límite de 8 líderes alcanzado",deleted:"Líder eliminado",fixSettings:"Corrige primero los ajustes",noPlayers:"No hay jugadores con tiempo de marcha en este grupo",copied:"¡Copiado!",copyBlocked:"El navegador bloqueó la copia",countdown:"Contador {t}",after:"+{s} s tras la salida",txtBefore:"enviar cuando el contador del rally marque {t}",txtAfter:"enviar {s} s después de que salga el rally (00:00)",header:"**Horario del rally – {ln}** (marcha {L} s) · el **grupo {g}** llega {o} s después del líder",line:"• {n} (marcha {m} s): {txt}",defLeader:"Líder",defPlayer:"Jugador"},
+pt:{title:"Calculadora de reforços de rally",sub:"Kingshot – descubra quando enviar seus reforços para chegarem logo depois do líder do rally.",rallySettings:"Configurações do rally",rallyLeader:"Líder do rally",leaderName:"Nome do líder",namePh:"Nome",march:"Tempo de marcha",marchPh:"s ou m:ss",arriveAfter:"Chegar depois (s)",saveLeader:"Salvar líder",updateLeader:"Atualizar líder",deleteLeader:"Excluir líder",confirmDelete:"Toque de novo para excluir",formula:"Enviar quando o contador mostrar = sua marcha − marcha do líder − atraso",reinforcing:"Jogadores de reforço",group:"Grupo",thPlayer:"Jogador",thMarch:"Tempo de marcha",thWhen:"Quando enviar",addPlayer:"+ Adicionar jogador",copy:"Copiar horários para o Discord",note1:"Verde = enviar durante a contagem do rally, quando o contador mostrar esse valor. Laranja = o jogador está mais perto que o líder: espere o rally partir (00:00) e envie após esses segundos. A latência da rede pode deslocar um ou dois segundos; é para isso que serve o atraso.",note2:"Líderes e grupos ficam salvos apenas neste navegador, neste dispositivo. Até 8 líderes e 3 grupos.",newLeader:"+ Novo líder",newLeaderFull:"+ Novo líder (limite de 8 atingido)",leaderOpt:"{n} – marcha {m}, +{d} s",groupOpt:(g,n)=>"Grupo "+g+" ("+n+" jogador"+(n===1?"":"es")+")",playerPh:"Nome do jogador",marchShortPh:"Marcha",empty:"Nenhum jogador neste grupo ainda – toque em “+ Adicionar jogador”.",enterMarch:"Informe um tempo de marcha",invalid:"Tempo inválido",errLead:"Segundos (20) ou m:ss (0:20)",errOff:"Número de segundos",errName:"Informe um nome",errDup:"Este nome já existe",fixTimes:"Corrija os tempos primeiro",updated:"Líder atualizado",saved:"Líder salvo",limit:"Limite de 8 líderes atingido",deleted:"Líder excluído",fixSettings:"Corrija as configurações primeiro",noPlayers:"Nenhum jogador com tempo de marcha neste grupo",copied:"Copiado!",copyBlocked:"Cópia bloqueada pelo navegador",countdown:"Contador {t}",after:"+{s} s após a partida",txtBefore:"enviar quando o contador do rally mostrar {t}",txtAfter:"enviar {s} s após a partida do rally (00:00)",header:"**Horários do rally – {ln}** (marcha {L} s) · o **grupo {g}** chega {o} s depois do líder",line:"• {n} (marcha {m} s): {txt}",defLeader:"Líder",defPlayer:"Jogador"},
+de:{title:"Rally-Verstärkungsrechner",sub:"Kingshot – finde heraus, wann du deine Verstärkung schicken musst, damit sie kurz nach dem Rally-Leader ankommt.",rallySettings:"Rally-Einstellungen",rallyLeader:"Rally-Leader",leaderName:"Name des Leaders",namePh:"Name",march:"Marschzeit",marchPh:"s oder m:ss",arriveAfter:"Ankunft danach (s)",saveLeader:"Leader speichern",updateLeader:"Leader aktualisieren",deleteLeader:"Leader löschen",confirmDelete:"Zum Löschen erneut tippen",formula:"Senden, wenn der Countdown zeigt = deine Marschzeit − Marschzeit des Leaders − Verzögerung",reinforcing:"Verstärkende Spieler",group:"Gruppe",thPlayer:"Spieler",thMarch:"Marschzeit",thWhen:"Wann senden",addPlayer:"+ Spieler hinzufügen",copy:"Zeitplan für Discord kopieren",note1:"Grün = während des Rally-Countdowns senden, wenn der Timer diesen Wert zeigt. Orange = der Spieler ist näher als der Leader: warte, bis das Rally startet (00:00), und sende nach so vielen Sekunden. Netzwerkverzögerung kann ein bis zwei Sekunden ausmachen – dafür ist die Verzögerung da.",note2:"Leader und Gruppen werden nur in diesem Browser auf diesem Gerät gespeichert. Bis zu 8 Leader und 3 Gruppen.",newLeader:"+ Neuer Leader",newLeaderFull:"+ Neuer Leader (Limit von 8 erreicht)",leaderOpt:"{n} – Marsch {m}, +{d} s",groupOpt:(g,n)=>"Gruppe "+g+" ("+n+" Spieler)",playerPh:"Spielername",marchShortPh:"Marsch",empty:"Noch keine Spieler in dieser Gruppe – tippe auf „+ Spieler hinzufügen“.",enterMarch:"Marschzeit eingeben",invalid:"Ungültige Zeit",errLead:"Sekunden (20) oder m:ss (0:20)",errOff:"Anzahl Sekunden",errName:"Namen eingeben",errDup:"Dieser Name existiert bereits",fixTimes:"Zuerst die Zeiten korrigieren",updated:"Leader aktualisiert",saved:"Leader gespeichert",limit:"Limit von 8 Leadern erreicht",deleted:"Leader gelöscht",fixSettings:"Zuerst die Einstellungen korrigieren",noPlayers:"Keine Spieler mit Marschzeit in dieser Gruppe",copied:"Kopiert!",copyBlocked:"Kopieren vom Browser blockiert",countdown:"Countdown {t}",after:"+{s} s nach dem Start",txtBefore:"senden, wenn der Rally-Countdown {t} zeigt",txtAfter:"{s} s nach dem Start des Rallys senden (00:00)",header:"**Rally-Timing – {ln}** (Marsch {L} s) · **Gruppe {g}** kommt {o} s nach dem Leader an",line:"• {n} (Marsch {m} s): {txt}",defLeader:"Leader",defPlayer:"Spieler"},
+ko:{title:"랠리 지원군 타이머",sub:"Kingshot – 지원군을 언제 보내야 랠리 리더 바로 뒤에 도착하는지 계산합니다.",rallySettings:"랠리 설정",rallyLeader:"랠리 리더",leaderName:"리더 이름",namePh:"이름",march:"행군 시간",marchPh:"초 또는 분:초",arriveAfter:"리더 이후 도착 (초)",saveLeader:"리더 저장",updateLeader:"리더 수정",deleteLeader:"리더 삭제",confirmDelete:"한 번 더 누르면 삭제",formula:"보낼 시점(카운트다운) = 내 행군 시간 − 리더 행군 시간 − 지연",reinforcing:"지원 플레이어",group:"그룹",thPlayer:"플레이어",thMarch:"행군 시간",thWhen:"보낼 시점",addPlayer:"+ 플레이어 추가",copy:"Discord용 일정 복사",note1:"초록색 = 랠리 카운트다운 중 타이머가 해당 값을 표시할 때 보내기. 주황색 = 플레이어가 리더보다 가까움: 랠리가 출발(00:00)한 뒤 해당 초만큼 지나서 보내기. 네트워크 지연으로 1~2초 차이가 날 수 있으며, 지연 값은 이를 위한 것입니다.",note2:"리더와 그룹은 이 기기의 이 브라우저에만 저장됩니다. 리더 최대 8명, 그룹 3개.",newLeader:"+ 새 리더",newLeaderFull:"+ 새 리더 (최대 8명 도달)",leaderOpt:"{n} – 행군 {m}, +{d}초",groupOpt:(g,n)=>"그룹 "+g+" ("+n+"명)",playerPh:"플레이어 이름",marchShortPh:"행군",empty:"이 그룹에 아직 플레이어가 없습니다 – “+ 플레이어 추가”를 누르세요.",enterMarch:"행군 시간을 입력하세요",invalid:"잘못된 시간",errLead:"초 (20) 또는 분:초 (0:20)",errOff:"초 단위 숫자",errName:"이름을 입력하세요",errDup:"이미 있는 이름입니다",fixTimes:"먼저 시간을 수정하세요",updated:"리더가 수정되었습니다",saved:"리더가 저장되었습니다",limit:"리더는 최대 8명입니다",deleted:"리더가 삭제되었습니다",fixSettings:"먼저 랠리 설정을 수정하세요",noPlayers:"이 그룹에 행군 시간이 입력된 플레이어가 없습니다",copied:"복사됨!",copyBlocked:"브라우저가 복사를 차단했습니다",countdown:"카운트다운 {t}",after:"출발 후 +{s}초",txtBefore:"랠리 카운트다운이 {t}일 때 보내기",txtAfter:"랠리 출발(00:00) 후 {s}초 뒤에 보내기",header:"**랠리 타이밍 – {ln}** (행군 {L}초) · **그룹 {g}**: 리더보다 {o}초 늦게 도착",line:"• {n} (행군 {m}초): {txt}",defLeader:"리더",defPlayer:"플레이어",secU:"초"},
+zh:{title:"集结增援计时器",sub:"Kingshot – 计算何时派出增援，让增援在集结队长之后刚好到达。",rallySettings:"集结设置",rallyLeader:"集结队长",leaderName:"队长名称",namePh:"名称",march:"行军时间",marchPh:"秒 或 分:秒",arriveAfter:"晚于队长到达（秒）",saveLeader:"保存队长",updateLeader:"更新队长",deleteLeader:"删除队长",confirmDelete:"再点一次以删除",formula:"派出时的倒计时 = 你的行军时间 − 队长行军时间 − 延迟",reinforcing:"增援玩家",group:"分组",thPlayer:"玩家",thMarch:"行军时间",thWhen:"派出时机",addPlayer:"+ 添加玩家",copy:"复制计划到 Discord",note1:"绿色 = 在集结倒计时期间，计时器显示该数值时派出。橙色 = 玩家比队长更近：等集结出发（00:00）后，再过相应秒数派出。网络延迟可能造成一两秒误差，延迟值正是为此预留。",note2:"队长和分组仅保存在此设备的此浏览器中。最多 8 名队长和 3 个分组。",newLeader:"+ 新队长",newLeaderFull:"+ 新队长（已达 8 名上限）",leaderOpt:"{n} – 行军 {m}，+{d} 秒",groupOpt:(g,n)=>"分组 "+g+"（"+n+" 名玩家）",playerPh:"玩家名称",marchShortPh:"行军",empty:"此分组还没有玩家 – 点击“+ 添加玩家”。",enterMarch:"请输入行军时间",invalid:"时间无效",errLead:"秒（20）或 分:秒（0:20）",errOff:"秒数",errName:"请输入名称",errDup:"该名称已存在",fixTimes:"请先修正时间",updated:"队长已更新",saved:"队长已保存",limit:"已达 8 名队长上限",deleted:"队长已删除",fixSettings:"请先修正集结设置",noPlayers:"此分组没有填写行军时间的玩家",copied:"已复制！",copyBlocked:"浏览器阻止了复制",countdown:"倒计时 {t}",after:"出发后 +{s} 秒",txtBefore:"在集结倒计时显示 {t} 时派出",txtAfter:"在集结出发（00:00）后 {s} 秒派出",header:"**集结时机 – {ln}**（行军 {L} 秒）· **分组 {g}** 晚于队长 {o} 秒到达",line:"• {n}（行军 {m} 秒）：{txt}",defLeader:"队长",defPlayer:"玩家",secU:" 秒"}};
+const TABS=['castle','north','south','east','west'];
+const TN={en:{castle:"Castle",north:"North turret",south:"South turret",east:"East turret",west:"West turret",tabNote:"Players, leaders and groups are shared by all 5 tabs. March times and delays are set separately in each tab."},
+fr:{castle:"Château",north:"Tourelle Nord",south:"Tourelle Sud",east:"Tourelle Est",west:"Tourelle Ouest",tabNote:"Les joueurs, leaders et groupes sont communs aux 5 onglets. Les temps de marche et les délais se saisissent séparément dans chaque onglet."},
+es:{castle:"Castillo",north:"Torreta Norte",south:"Torreta Sur",east:"Torreta Este",west:"Torreta Oeste",tabNote:"Jugadores, líderes y grupos son comunes a las 5 pestañas. Los tiempos de marcha y los retrasos se introducen por separado en cada pestaña."},
+pt:{castle:"Castelo",north:"Torreta Norte",south:"Torreta Sul",east:"Torreta Leste",west:"Torreta Oeste",tabNote:"Jogadores, líderes e grupos são compartilhados pelas 5 abas. Os tempos de marcha e os atrasos são definidos separadamente em cada aba."},
+de:{castle:"Burg",north:"Geschützturm N",south:"Geschützturm S",east:"Geschützturm O",west:"Geschützturm W",tabNote:"Spieler, Leader und Gruppen gelten für alle 5 Tabs. Marschzeiten und Verzögerungen werden in jedem Tab separat eingetragen."},
+ko:{castle:"성",north:"북쪽 포탑",south:"남쪽 포탑",east:"동쪽 포탑",west:"서쪽 포탑",tabNote:"플레이어, 리더, 그룹은 5개 탭에서 공유됩니다. 행군 시간과 지연은 탭마다 따로 입력합니다."},
+zh:{castle:"城堡",north:"北炮台",south:"南炮台",east:"东炮台",west:"西炮台",tabNote:"玩家、队长和分组在 5 个标签页中共用。行军时间和延迟在每个标签页中分别填写。"}};
+const EXTRA={
+en:{unassigned:"No group",reset:"Reset players",confirmReset:"Tap again to erase all players",resetDone:"All players erased",importBtn:"Import Excel",importTitle:"Players found in the file – tick the ones to import",all:"Select all",none:"Select none",importSel:"Import selected ({n})",cancel:"Cancel",importDone:"{a} added, {u} updated",importErr:"Could not read this file",noPlayersFile:"No players found in the file",loading:"Reading the file…",tabNote:"Players and leaders are shared by all 5 tabs. Groups, march times and delays are set separately in each tab."},
+fr:{unassigned:"Sans groupe",reset:"Réinitialiser les joueurs",confirmReset:"Appuyez à nouveau pour tout effacer",resetDone:"Tous les joueurs ont été effacés",importBtn:"Importer un Excel",importTitle:"Joueurs trouvés dans le fichier – cochez ceux à importer",all:"Tout cocher",none:"Tout décocher",importSel:"Importer la sélection ({n})",cancel:"Annuler",importDone:"{a} ajouté(s), {u} mis à jour",importErr:"Impossible de lire ce fichier",noPlayersFile:"Aucun joueur trouvé dans le fichier",loading:"Lecture du fichier…",tabNote:"Les joueurs et les leaders sont communs aux 5 onglets. Les groupes, temps de marche et délais se règlent séparément dans chaque onglet."},
+es:{unassigned:"Sin grupo",reset:"Restablecer jugadores",confirmReset:"Toca de nuevo para borrar todo",resetDone:"Todos los jugadores borrados",importBtn:"Importar Excel",importTitle:"Jugadores en el archivo – marca los que quieres importar",all:"Marcar todo",none:"Desmarcar todo",importSel:"Importar selección ({n})",cancel:"Cancelar",importDone:"{a} añadidos, {u} actualizados",importErr:"No se pudo leer el archivo",noPlayersFile:"No se encontraron jugadores en el archivo",loading:"Leyendo el archivo…",tabNote:"Jugadores y líderes son comunes a las 5 pestañas. Grupos, tiempos de marcha y retrasos se ajustan por separado en cada pestaña."},
+pt:{unassigned:"Sem grupo",reset:"Redefinir jogadores",confirmReset:"Toque de novo para apagar tudo",resetDone:"Todos os jogadores apagados",importBtn:"Importar Excel",importTitle:"Jogadores no arquivo – marque os que deseja importar",all:"Marcar todos",none:"Desmarcar todos",importSel:"Importar seleção ({n})",cancel:"Cancelar",importDone:"{a} adicionados, {u} atualizados",importErr:"Não foi possível ler o arquivo",noPlayersFile:"Nenhum jogador encontrado no arquivo",loading:"Lendo o arquivo…",tabNote:"Jogadores e líderes são compartilhados pelas 5 abas. Grupos, tempos de marcha e atrasos são definidos separadamente em cada aba."},
+de:{unassigned:"Ohne Gruppe",reset:"Spieler zurücksetzen",confirmReset:"Zum Löschen aller Spieler erneut tippen",resetDone:"Alle Spieler gelöscht",importBtn:"Excel importieren",importTitle:"Spieler in der Datei – zu importierende ankreuzen",all:"Alle auswählen",none:"Keine auswählen",importSel:"Auswahl importieren ({n})",cancel:"Abbrechen",importDone:"{a} hinzugefügt, {u} aktualisiert",importErr:"Datei konnte nicht gelesen werden",noPlayersFile:"Keine Spieler in der Datei gefunden",loading:"Datei wird gelesen…",tabNote:"Spieler und Leader gelten für alle 5 Tabs. Gruppen, Marschzeiten und Verzögerungen werden in jedem Tab separat festgelegt."},
+ko:{unassigned:"그룹 없음",reset:"플레이어 초기화",confirmReset:"한 번 더 누르면 모두 삭제",resetDone:"모든 플레이어가 삭제되었습니다",importBtn:"Excel 가져오기",importTitle:"파일의 플레이어 – 가져올 플레이어를 선택하세요",all:"모두 선택",none:"모두 해제",importSel:"선택 항목 가져오기 ({n})",cancel:"취소",importDone:"{a}명 추가, {u}명 업데이트",importErr:"파일을 읽을 수 없습니다",noPlayersFile:"파일에서 플레이어를 찾지 못했습니다",loading:"파일을 읽는 중…",tabNote:"플레이어와 리더는 5개 탭에서 공유됩니다. 그룹, 행군 시간, 지연은 탭마다 따로 설정합니다."},
+zh:{unassigned:"未分组",reset:"重置玩家",confirmReset:"再点一次以清空全部",resetDone:"已清空所有玩家",importBtn:"导入 Excel",importTitle:"文件中的玩家 – 勾选要导入的玩家",all:"全选",none:"全不选",importSel:"导入所选（{n}）",cancel:"取消",importDone:"新增 {a} 名，更新 {u} 名",importErr:"无法读取此文件",noPlayersFile:"文件中未找到玩家",loading:"正在读取文件…",tabNote:"玩家和队长在 5 个标签页中共用。分组、行军时间和延迟在每个标签页中分别设置。"}};
+for(const l in EXTRA){Object.assign(I18N[l],EXTRA[l]);TN[l].tabNote=EXTRA[l].tabNote;['note2','newLeaderFull','limit'].forEach(k=>I18N[l][k]=I18N[l][k].replace(/8/g,'12'))}
+const ADV={
+en:{advMode:"Advanced mode – triple rally",rl1:"Rally 1 (launched first)",rl2:"Rally 2",rl3:"Rally 3",gap1:"Launched after rally 1 (s)",gap2:"Launched after rally 2 (s)",rallyDur:"Every rally lasts 5 min. Times are counted from the launch of rally 1.",choose:"– choose –",arrTitle:"Real arrival order",pos:["1st","2nd","3rd"],arrives:"lands at {t}",launched:"launched at +{s} s",gapPrev:"+{s} s after the previous one",simul:"same second as the previous one!",missing:"March time missing in this tab for: {n}",needLeaders:"Choose at least 2 rally leaders above.",dupLeader:"The same leader is selected twice."},
+fr:{advMode:"Mode avancé – triple ralliement",rl1:"Ralliement 1 (lancé en premier)",rl2:"Ralliement 2",rl3:"Ralliement 3",gap1:"Lancé après le ralliement 1 (s)",gap2:"Lancé après le ralliement 2 (s)",rallyDur:"Chaque ralliement dure 5 min. Les temps sont comptés depuis le lancement du ralliement 1.",choose:"– choisir –",arrTitle:"Ordre d'arrivée réel",pos:["1er","2e","3e"],arrives:"arrive à {t}",launched:"lancé à +{s} s",gapPrev:"+{s} s après le précédent",simul:"même seconde que le précédent !",missing:"Temps de marche manquant dans cet onglet pour : {n}",needLeaders:"Choisissez au moins 2 leaders ci-dessus.",dupLeader:"Le même leader est sélectionné deux fois."},
+es:{advMode:"Modo avanzado – rally triple",rl1:"Rally 1 (lanzado primero)",rl2:"Rally 2",rl3:"Rally 3",gap1:"Lanzado tras el rally 1 (s)",gap2:"Lanzado tras el rally 2 (s)",rallyDur:"Cada rally dura 5 min. Los tiempos se cuentan desde el lanzamiento del rally 1.",choose:"– elegir –",arrTitle:"Orden de llegada real",pos:["1.º","2.º","3.º"],arrives:"llega a {t}",launched:"lanzado a +{s} s",gapPrev:"+{s} s después del anterior",simul:"¡mismo segundo que el anterior!",missing:"Falta el tiempo de marcha en esta pestaña para: {n}",needLeaders:"Elige al menos 2 líderes arriba.",dupLeader:"El mismo líder está seleccionado dos veces."},
+pt:{advMode:"Modo avançado – rally triplo",rl1:"Rally 1 (lançado primeiro)",rl2:"Rally 2",rl3:"Rally 3",gap1:"Lançado após o rally 1 (s)",gap2:"Lançado após o rally 2 (s)",rallyDur:"Cada rally dura 5 min. Os tempos contam a partir do lançamento do rally 1.",choose:"– escolher –",arrTitle:"Ordem de chegada real",pos:["1º","2º","3º"],arrives:"chega em {t}",launched:"lançado em +{s} s",gapPrev:"+{s} s após o anterior",simul:"mesmo segundo que o anterior!",missing:"Falta o tempo de marcha nesta aba para: {n}",needLeaders:"Escolha pelo menos 2 líderes acima.",dupLeader:"O mesmo líder foi selecionado duas vezes."},
+de:{advMode:"Erweiterter Modus – Dreifach-Rally",rl1:"Rally 1 (zuerst gestartet)",rl2:"Rally 2",rl3:"Rally 3",gap1:"Start nach Rally 1 (s)",gap2:"Start nach Rally 2 (s)",rallyDur:"Jedes Rally dauert 5 Min. Zeiten ab dem Start von Rally 1.",choose:"– wählen –",arrTitle:"Tatsächliche Ankunftsreihenfolge",pos:["1.","2.","3."],arrives:"Ankunft {t}",launched:"gestartet bei +{s} s",gapPrev:"+{s} s nach dem vorherigen",simul:"gleiche Sekunde wie der vorherige!",missing:"Marschzeit fehlt in diesem Tab für: {n}",needLeaders:"Wähle oben mindestens 2 Leader.",dupLeader:"Derselbe Leader ist zweimal ausgewählt."},
+ko:{advMode:"고급 모드 – 트리플 랠리",rl1:"랠리 1 (먼저 출발)",rl2:"랠리 2",rl3:"랠리 3",gap1:"랠리 1 이후 출발 (초)",gap2:"랠리 2 이후 출발 (초)",rallyDur:"모든 랠리는 5분입니다. 시간은 랠리 1 출발 시점부터 계산합니다.",choose:"– 선택 –",arrTitle:"실제 도착 순서",pos:["1위","2위","3위"],arrives:"{t} 도착",launched:"+{s}초에 출발",gapPrev:"이전보다 +{s}초",simul:"이전과 같은 초에 도착!",missing:"이 탭에 행군 시간이 없음: {n}",needLeaders:"위에서 리더를 2명 이상 선택하세요.",dupLeader:"같은 리더가 두 번 선택되었습니다."},
+zh:{advMode:"高级模式 – 三连集结",rl1:"集结 1（最先发起）",rl2:"集结 2",rl3:"集结 3",gap1:"在集结 1 之后发起（秒）",gap2:"在集结 2 之后发起（秒）",rallyDur:"每次集结持续 5 分钟。时间从集结 1 发起时开始计算。",choose:"– 选择 –",arrTitle:"实际到达顺序",pos:["第1","第2","第3"],arrives:"{t} 到达",launched:"+{s} 秒发起",gapPrev:"比上一个晚 {s} 秒",simul:"与上一个同一秒到达！",missing:"此标签页缺少行军时间：{n}",needLeaders:"请在上方至少选择 2 名队长。",dupLeader:"同一队长被选择了两次。"}};
+for(const l in ADV)Object.assign(I18N[l],ADV[l]);
+{const T2={"en": ["Copy schedule for chat", "Copy plan for chat", "Rally {r}", "Start", "Pause"], "fr": ["Copier le planning pour le chat", "Copier le plan pour le chat", "Ralliement de {r}", "Démarrer", "Pause"], "es": ["Copiar horario para el chat", "Copiar plan para el chat", "Rally de {r}", "Iniciar", "Pausa"], "pt": ["Copiar horários para o chat", "Copiar plano para o chat", "Rally de {r}", "Iniciar", "Pausar"], "de": ["Zeitplan für den Chat kopieren", "Plan für den Chat kopieren", "Rally von {r}", "Start", "Pause"], "ko": ["채팅용 일정 복사", "채팅용 계획 복사", "{r} 랠리", "시작", "일시정지"], "zh": ["复制计划到聊天", "复制增援计划到聊天", "{r} 集结", "开始", "暂停"]};for(const l in T2){const x=T2[l];Object.assign(I18N[l],{copy:x[0],copyPlan:x[1],timerLbl:x[2],cdPlay:x[3],cdPause:x[4]})}}
+{const N1={"en": "Green = send while the leader's rally is counting down, when the leader's rally timer shows that value. Orange = the player is closer than the leader: send while the leader is marching, when the leader's march timer (time left) shows that value. Network lag can shift things by a second or two, which is what the delay is for.", "fr": "Vert = envoyer pendant le compte à rebours du ralliement, quand le compteur du ralliement du leader affiche cette valeur. Orange = le joueur est plus proche que le leader : envoyer pendant la marche du leader, quand son compteur de marche (temps restant) affiche cette valeur. La latence réseau peut décaler d'une ou deux secondes, d'où le délai.", "es": "Verde = enviar durante la cuenta atrás del rally, cuando el contador del rally del líder marque ese valor. Naranja = el jugador está más cerca que el líder: enviar durante la marcha del líder, cuando su contador de marcha (tiempo restante) marque ese valor. La latencia puede desplazar uno o dos segundos; para eso sirve el retraso.", "pt": "Verde = enviar durante a contagem do rally, quando o contador do rally do líder mostrar esse valor. Laranja = o jogador está mais perto que o líder: enviar durante a marcha do líder, quando o contador de marcha dele (tempo restante) mostrar esse valor. A latência pode deslocar um ou dois segundos; é para isso que serve o atraso.", "de": "Grün = während des Rally-Countdowns senden, wenn der Rally-Timer des Leaders diesen Wert zeigt. Orange = der Spieler ist näher als der Leader: während des Marsches des Leaders senden, wenn dessen Marsch-Timer (Restzeit) diesen Wert zeigt. Netzwerkverzögerung kann ein bis zwei Sekunden ausmachen – dafür ist die Verzögerung da.", "ko": "초록색 = 리더의 랠리 카운트다운이 해당 값을 표시할 때 보내기. 주황색 = 플레이어가 리더보다 가까움: 리더가 행군 중일 때 리더의 행군 타이머(남은 시간)가 해당 값을 표시하면 보내기. 네트워크 지연으로 1~2초 차이가 날 수 있으며, 지연 값은 이를 위한 것입니다.", "zh": "绿色 = 在集结倒计时期间，当队长的集结计时器显示该数值时派出。橙色 = 玩家比队长更近：在队长行军期间，当队长的行军计时器（剩余时间）显示该数值时派出。网络延迟可能造成一两秒误差，延迟值正是为此预留。"};for(const l in N1)I18N[l].note1=N1[l]}
+{const ND={en:"{n} – {m} march",fr:"{n} – marche {m}",es:"{n} – marcha {m}",pt:"{n} – marcha {m}",de:"{n} – Marsch {m}",ko:"{n} – 행군 {m}",zh:"{n} – 行军 {m}"};for(const l in ND)I18N[l].leaderOptND=ND[l]}
+const PLAN={
+en:{planTitle:"Reinforcement plan",afterK:"After the {p} rally: {n} ({t})",slotGroup:"Group sent",sendBefore:"rally 1 countdown at {t}",sendAfter:"{s} s after rally 1 departs",tooFar:"too far: would have to leave before rally 1 is launched",lateWarn:"lands after the next rally!",emptyGroup:"No players in this group for this tab.",copyPlan:"Copy plan for Discord",planHead:"**[{tab}] Triple rally – reinforcement plan**",slotHead:"**After the {p} rally: {n} ({t})** – group {g}, lands +{d} s after",pline:"• {n} ({m} s march): {w}"},
+fr:{planTitle:"Plan des renforts",afterK:"Après le {p} ralliement : {n} ({t})",slotGroup:"Groupe envoyé",sendBefore:"compteur du ralliement 1 à {t}",sendAfter:"{s} s après le départ du ralliement 1",tooFar:"trop loin : devrait partir avant le lancement du ralliement 1",lateWarn:"arrive après le ralliement suivant !",emptyGroup:"Aucun joueur dans ce groupe pour cet onglet.",copyPlan:"Copier le plan pour Discord",planHead:"**[{tab}] Triple ralliement – plan des renforts**",slotHead:"**Après le {p} ralliement : {n} ({t})** – groupe {g}, arrivée +{d} s après",pline:"• {n} (marche {m} s) : {w}"},
+es:{planTitle:"Plan de refuerzos",afterK:"Tras el {p} rally: {n} ({t})",slotGroup:"Grupo enviado",sendBefore:"contador del rally 1 en {t}",sendAfter:"{s} s tras la salida del rally 1",tooFar:"demasiado lejos: tendría que salir antes del lanzamiento del rally 1",lateWarn:"¡llega después del siguiente rally!",emptyGroup:"No hay jugadores en este grupo en esta pestaña.",copyPlan:"Copiar plan para Discord",planHead:"**[{tab}] Rally triple – plan de refuerzos**",slotHead:"**Tras el {p} rally: {n} ({t})** – grupo {g}, llega +{d} s después",pline:"• {n} (marcha {m} s): {w}"},
+pt:{planTitle:"Plano de reforços",afterK:"Após o {p} rally: {n} ({t})",slotGroup:"Grupo enviado",sendBefore:"contador do rally 1 em {t}",sendAfter:"{s} s após a partida do rally 1",tooFar:"longe demais: teria de partir antes do lançamento do rally 1",lateWarn:"chega depois do próximo rally!",emptyGroup:"Nenhum jogador neste grupo nesta aba.",copyPlan:"Copiar plano para o Discord",planHead:"**[{tab}] Rally triplo – plano de reforços**",slotHead:"**Após o {p} rally: {n} ({t})** – grupo {g}, chega +{d} s depois",pline:"• {n} (marcha {m} s): {w}"},
+de:{planTitle:"Verstärkungsplan",afterK:"Nach dem {p} Rally: {n} ({t})",slotGroup:"Gesendete Gruppe",sendBefore:"Countdown von Rally 1 bei {t}",sendAfter:"{s} s nach Abmarsch von Rally 1",tooFar:"zu weit: müsste vor dem Start von Rally 1 losgeschickt werden",lateWarn:"kommt nach dem nächsten Rally an!",emptyGroup:"Keine Spieler in dieser Gruppe in diesem Tab.",copyPlan:"Plan für Discord kopieren",planHead:"**[{tab}] Dreifach-Rally – Verstärkungsplan**",slotHead:"**Nach dem {p} Rally: {n} ({t})** – Gruppe {g}, Ankunft +{d} s danach",pline:"• {n} (Marsch {m} s): {w}"},
+ko:{planTitle:"지원 계획",afterK:"{p} 랠리 이후: {n} ({t})",slotGroup:"보낼 그룹",sendBefore:"랠리 1 카운트다운 {t}",sendAfter:"랠리 1 출발 후 {s}초",tooFar:"너무 멂: 랠리 1 시작 전에 보내야 함",lateWarn:"다음 랠리보다 늦게 도착!",emptyGroup:"이 탭의 이 그룹에 플레이어가 없습니다.",copyPlan:"Discord용 계획 복사",planHead:"**[{tab}] 트리플 랠리 – 지원 계획**",slotHead:"**{p} 랠리 이후: {n} ({t})** – 그룹 {g}, {d}초 뒤 도착",pline:"• {n} (행군 {m}초): {w}"},
+zh:{planTitle:"增援计划",afterK:"{p}个集结之后：{n}（{t}）",slotGroup:"派出分组",sendBefore:"集结 1 倒计时 {t}",sendAfter:"集结 1 出发后 {s} 秒",tooFar:"太远：需要在集结 1 发起前派出",lateWarn:"晚于下一个集结到达！",emptyGroup:"此标签页的该分组没有玩家。",copyPlan:"复制计划到 Discord",planHead:"**[{tab}] 三连集结 – 增援计划**",slotHead:"**{p}个集结之后：{n}（{t}）** – 分组 {g}，晚 {d} 秒到达",pline:"• {n}（行军 {m} 秒）：{w}"}};
+for(const l in PLAN)Object.assign(I18N[l],PLAN[l]);
+{const CP={en:'Copy plan for chat',fr:'Copier le plan pour le chat',es:'Copiar plan para el chat',pt:'Copiar plano para o chat',de:'Plan für den Chat kopieren',ko:'채팅용 계획 복사',zh:'复制增援计划到聊天'};for(const l in CP)I18N[l].copyPlan=CP[l]}
+{const R={en:["Rally {r}: {t}","March {r}: {t}","too far: would have to leave before {r} launches","{s} s after {r} lands"],fr:["Ralliement de {r} : {t}","Marche de {r} : {t}","trop loin : devrait partir avant le lancement de {r}","{s} s après l'arrivée de {r}"],es:["Rally de {r}: {t}","Marcha de {r}: {t}","demasiado lejos: tendría que salir antes del lanzamiento de {r}","{s} s tras la llegada de {r}"],pt:["Rally de {r}: {t}","Marcha de {r}: {t}","longe demais: teria de partir antes do lançamento de {r}","{s} s após a chegada de {r}"],de:["Rally von {r}: {t}","Marsch von {r}: {t}","zu weit: müsste vor dem Start von {r} losgeschickt werden","{s} s nach Ankunft von {r}"],ko:["{r} 랠리: {t}","{r} 행군: {t}","너무 멂: {r} 시작 전에 보내야 함","{r} 도착 후 {s}초"],zh:["{r} 集结：{t}","{r} 行军：{t}","太远：需要在 {r} 发起前派出","{r} 到达后 {s} 秒"]};
+for(const l in R){I18N[l].sendBefore=R[l][0];I18N[l].sendAfter=R[l][1];I18N[l].tooFar=R[l][2];I18N[l].afterLand=R[l][3]}}
+const KEY='kingshot-rally-timer-v4',LKEY='kingshot-rally-timer-lang',MAXL=12,GROUPS=['A','B','C'],GVIEW=['A','B','C',''];
+const $=id=>document.getElementById(id);
+let lang='en';try{lang=localStorage.getItem(LKEY)||''}catch(e){}
+if(!I18N[lang]){const n=(navigator.language||'en').slice(0,2).toLowerCase();lang=I18N[n]?n:'en'}
+const t=(k,v)=>{let s=I18N[lang][k];if(s===undefined)s=I18N.en[k];if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+const tn=k=>(TN[lang]||TN.en)[k];
+const tgTxt=p=>{const v=String(p&&p.tg||'').trim();return v?(/^\d+$/.test(v)?'TG'+v:v):''};const withTg=p=>{const g=tgTxt(p);return (p.name||t('defPlayer'))+(g?' ('+g+')':'')};
+const per=v=>{const o={};TABS.forEach(k=>o[k]=v);return o};
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let st={leaders:[],players:[],sel:'',grp:'A',tab:'castle'};
+function migrate(s){if(!s)return null;const o={leaders:s.leaders||[],players:[],sel:s.sel||'',grp:s.grp||'A',tab:s.tab||'castle'};
+if(s.groups){GROUPS.forEach(g=>(s.groups[g]||[]).forEach(p=>{const m=(typeof p.march==='object'&&p.march)?p.march:Object.assign(per(''),{castle:p.march||''});o.players.push({id:uid(),name:p.name||'',tg:'',march:Object.assign(per(''),m),group:per(g)})}))}return o}
+try{let s=JSON.parse(localStorage.getItem(KEY));if(!s){s=migrate(JSON.parse(localStorage.getItem('kingshot-rally-timer-v3')))}if(s&&Array.isArray(s.leaders)&&Array.isArray(s.players))st=Object.assign(st,s)}catch(e){}
+st.leaders.forEach(l=>{if(typeof l.march!=='object'||!l.march)l.march=Object.assign(per(''),{castle:l.march||''});if(typeof l.delay!=='object'||!l.delay)l.delay=per(String(l.delay||'2'))});
+st.players.forEach(p=>{p.march=Object.assign(per(''),p.march||{});p.group=Object.assign(per(''),p.group||{});if(!p.id)p.id=uid();if(p.tg==null)p.tg=''});
+if(!TABS.includes(st.tab))st.tab='castle';if(!st.adv||typeof st.adv!=='object')st.adv={on:false,rl:['','',''],gap:['','']};if(!st.adv.slots)st.adv.slots={};TABS.forEach(k=>{if(!Array.isArray(st.adv.slots[k]))st.adv.slots[k]=[0,1,2].map(()=>({g:'',d:'2'}))});if(!GVIEW.includes(st.grp))st.grp='A';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function parseT(s){s=String(s).trim();if(!s)return NaN;if(s.includes(':')){const p=s.split(':');if(p.length!==2||p[1]==='')return NaN;const m=+p[0],x=+p[1];if(!Number.isFinite(m)||!Number.isFinite(x)||m<0||x<0||x>=60)return NaN;return m*60+x}const n=+s;return Number.isFinite(n)&&n>=0?n:NaN}
+function fmt(v){v=Math.round(v);return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}
+function ldrName(){return $('lname').value.trim()||(curLeader()||{}).name||t('defLeader')}
+function result(m,L,o){const r=ldrName(),v=m-L-o;let x;if(v>=0)x={cls:'before',main:t('sendBefore',{r,t:fmt(v)})};else{const s=-v;x=s<=L?{cls:'after',main:t('sendAfter',{r,t:fmt(L-s)})}:{cls:'after',main:t('afterLand',{r,s:Math.round(s-L)})}}x.txt=x.main;return x}
+function flash(el,txt,bad){el.textContent=txt;el.classList.toggle('bad',!!bad);clearTimeout(el._t);el._t=setTimeout(()=>el.textContent='',3500)}
+function curLeader(){return st.leaders.find(l=>l.id===st.sel)}
+const gLabel=g=>g?t('groupOpt')(g,0).replace(/\s*[（(].*$/,''):t('unassigned');
+const inView=()=>st.players.filter(p=>(p.group[st.tab]||'')===st.grp);
+function renderTabs(){const box=$('tabs');box.innerHTML='';TABS.forEach(k=>{const b=document.createElement('button');b.className='tab t-'+k+(k===st.tab?' on':'');b.setAttribute('role','tab');b.setAttribute('aria-selected',k===st.tab);b.textContent=tn(k);b.onclick=()=>{st.tab=k;save();renderTabs();renderLeaders();fillLeader();renderGroups();renderRows()};box.appendChild(b)});
+$('main').className='t-'+st.tab+(st.adv&&st.adv.on?' advon':'');$('tn1').textContent=tn(st.tab);$('tn2').textContent=tn(st.tab)}
+function applyLang(){document.documentElement.lang=lang;$('langSel').value=lang;document.title=t('title');
+document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph));document.querySelectorAll('[data-tn]').forEach(e=>e.textContent=tn(e.dataset.tn));
+renderTabs();renderLeaders();renderGroups();renderRows();if(!$('dlg').hidden)renderChk()}
+function leaderLabel(l){const m=l.march[st.tab];return t(st.adv&&st.adv.on?'leaderOptND':'leaderOpt',{n:l.name,m:m?m+(String(m).includes(':')?'':t('secU')):'–',d:l.delay[st.tab]||'–'})}
+const RALLY=300;
+function renderAdv(){$('advOn').checked=!!st.adv.on;$('advBox').hidden=!st.adv.on;$('main').classList.toggle('advon',!!st.adv.on);if(!st.adv.on)return;
+[0,1,2].forEach(i=>{const s=$('rl'+i);s.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent=t('choose');s.appendChild(o0);
+st.leaders.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=leaderLabel(l);s.appendChild(o)});if(st.adv.rl[i]&&!st.leaders.find(l=>l.id===st.adv.rl[i]))st.adv.rl[i]='';s.value=st.adv.rl[i]});
+[0,1].forEach(i=>$('gap'+i).value=st.adv.gap[i]||'');calcAdv()}
+let advRows=[];function calcAdv(){if(!st.adv.on)return;const box=$('arrBox');box.innerHTML='';$('planBox').innerHTML='';advRows=[];const msg=(txt,cls)=>{const p=document.createElement('div');if(cls)p.className=cls;p.textContent=txt;box.appendChild(p)};
+const ids=st.adv.rl.map((id,i)=>({id,i})).filter(x=>x.id);if(ids.length<2){msg(t('needLeaders'));return}
+if(new Set(ids.map(x=>x.id)).size!==ids.length){msg(t('dupLeader'),'warn');return}
+const g=[0,parseT(st.adv.gap[0]||'0'),parseT(st.adv.gap[1]||'0')];const launch=[0,g[1],g[1]+g[2]];
+const miss=[],rows=[];ids.forEach(x=>{const l=st.leaders.find(q=>q.id===x.id);const m=parseT(l.march[st.tab]);if(isNaN(m)){miss.push(l.name);return}rows.push({name:l.name,i:x.i,launch:launch[x.i],arr:launch[x.i]+RALLY+m})});
+if(isNaN(g[1])||isNaN(g[2])){msg(t('errOff'),'warn');return}
+if(miss.length){msg(t('missing',{n:miss.join(', ')}),'warn');return}
+rows.sort((a,b)=>a.arr-b.arr||a.i-b.i);const h=document.createElement('h3');h.textContent=t('arrTitle');box.appendChild(h);const ol=document.createElement('ol');
+rows.forEach((r,k)=>{const li=document.createElement('li');const p=document.createElement('span');p.className='pos';p.textContent=t('pos')[k];const nm=document.createElement('strong');nm.textContent=r.name;const a=document.createTextNode(' — '+t('arrives',{t:fmt(r.arr)}));
+const sub=document.createElement('span');sub.className='sub2';let txt=t('launched',{s:Math.round(r.launch)});if(k>0){const d=Math.round(r.arr-rows[k-1].arr);txt+=' · ';if(d===0){const w=document.createElement('span');w.className='warn';w.textContent=t('simul');sub.textContent=txt;sub.appendChild(w)}else sub.textContent=txt+t('gapPrev',{s:d})}else sub.textContent=txt;
+li.append(p,nm,a,sub);ol.appendChild(li)});box.appendChild(ol);advRows=rows;renderPlan()}
+
+function sendTxt(S){const byLaunch=advRows.slice().sort((x,y)=>x.i-y.i);const first=byLaunch[0];
+if(S<first.launch)return{txt:t('tooFar',{r:first.name}),bad:true};
+for(const r of byLaunch){if(S>=r.launch&&S<r.launch+RALLY)return{txt:t('sendBefore',{r:r.name,t:fmt(r.launch+RALLY-S)})};if(S>=r.launch+RALLY&&S<r.arr)return{txt:t('sendAfter',{r:r.name,t:fmt(r.arr-S)}),afterDep:true}}
+const last=advRows.slice().sort((x,y)=>y.arr-x.arr).find(r=>r.arr<=S)||advRows[advRows.length-1];return{txt:t('afterLand',{r:last.name,s:Math.round(S-last.arr)}),afterDep:true}}
+function planData(){const rows=advRows,slots=st.adv.slots[st.tab];return rows.map((r,k)=>{const sl=slots[k];const d=parseT(sl.d);const next=rows[k+1];
+const players=sl.g?st.players.filter(p=>(p.group[st.tab]||'')===sl.g):[];
+return{r,k,sl,d,players:players.map(p=>{const m=parseT(p.march[st.tab]);if(isNaN(m)||isNaN(d))return{p,m:NaN};const land=r.arr+d;return Object.assign({p,m,lateNext:!!(next&&land>=next.arr)},sendTxt(land-m))})}})}
+function renderPlan(){const box=$('planBox');box.innerHTML='';if(!advRows.length)return;const h=document.createElement('h3');h.style.cssText='font-size:15px;margin:14px 0 0';h.textContent=t('planTitle');box.appendChild(h);
+planData().forEach(({r,k,sl,players})=>{const div=document.createElement('div');div.className='slot';const h4=document.createElement('h4');h4.textContent=t('afterK',{p:t('pos')[k],n:r.name,t:fmt(r.arr)});div.appendChild(h4);
+const g=document.createElement('div');g.className='rlrow';g.style.marginTop='0';g.innerHTML='<div><label></label><select></select></div><div><label></label><input inputmode="numeric"></div>';
+const [l1,l2]=g.querySelectorAll('label'),sel=g.querySelector('select'),inp=g.querySelector('input');l1.textContent=t('slotGroup');l2.textContent=t('arriveAfter');
+const o0=document.createElement('option');o0.value='';o0.textContent=t('choose');sel.appendChild(o0);GROUPS.forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=t('groupOpt')(x,st.players.filter(p=>(p.group[st.tab]||'')===x).length);sel.appendChild(o)});
+sel.value=sl.g;inp.value=sl.d;sel.onchange=()=>{sl.g=sel.value;save();renderPlan()};
+inp.oninput=()=>{sl.d=inp.value;save();clearTimeout(inp._t);inp._t=setTimeout(()=>{renderPlan();const n=$('planBox').querySelectorAll('.slot input')[k];if(n){n.focus();const v=n.value;n.value='';n.value=v}},500)};div.appendChild(g);
+if(sl.g){const ul=document.createElement('ul');if(!players.length){const li=document.createElement('li');li.textContent=t('emptyGroup');ul.appendChild(li)}
+players.forEach(x=>{const li=document.createElement('li');const nm=document.createElement('span');nm.textContent=withTg(x.p)+' — ';li.appendChild(nm);
+if(isNaN(x.m)){const w=document.createElement('small');w.textContent=t('enterMarch');li.appendChild(w)}
+else{const w=document.createElement('span');w.className=x.bad?'warn':'when'+(x.afterDep?' late':'');w.textContent=x.txt;li.appendChild(w);
+if(x.lateNext&&!x.bad){const br=document.createElement('div');br.className='warn';br.textContent=t('lateWarn');li.appendChild(br)}}
+ul.appendChild(li)});div.appendChild(ul)}box.appendChild(div)})}
+function renderLeaders(){const s=$('leaderSel');s.innerHTML='';
+st.leaders.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=leaderLabel(l);s.appendChild(o)});
+const n=document.createElement('option');n.value='';n.textContent=st.leaders.length>=MAXL?t('newLeaderFull'):t('newLeader');s.appendChild(n);
+if(st.sel&&!curLeader())st.sel='';s.value=st.sel;
+const d=$('delLeader');d.disabled=!st.sel;d._armed=false;d.textContent=t('deleteLeader');$('saveLeader').textContent=st.sel?t('updateLeader'):t('saveLeader');
+$('saveLeader').disabled=!st.sel&&st.leaders.length>=MAXL;renderAdv()}
+function fillLeader(){const l=curLeader();if(l){$('lname').value=l.name;$('lead').value=l.march[st.tab]||'';$('off').value=l.delay[st.tab]||'2'}else if(!$('lname').value){$('lead').value='';$('off').value='2'}$('nameErr').textContent='';calc()}
+function renderGroups(){const s=$('groupSel');s.innerHTML='';GVIEW.forEach(g=>{const o=document.createElement('option');o.value=g;const n=st.players.filter(p=>(p.group[st.tab]||'')===g).length;o.textContent=g?t('groupOpt')(g,n):t('unassigned')+' ('+n+')';s.appendChild(o)});s.value=st.grp}
+function renderRows(){const tb=$('rows');tb.innerHTML='';const list=inView();
+if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='empty';td.textContent=t('empty');tr.appendChild(td);tb.appendChild(tr)}
+list.forEach(p=>{const tr=document.createElement('tr');tr.innerHTML='<td><div class="nmw"><input class="nm" maxlength="30"><span class="tgb" hidden></span></div></td><td><input class="mt"></td><td class="res"></td><td><select class="rgrp"></select></td><td><button class="x">×</button></td>';
+const nm=tr.querySelector('.nm'),mt=tr.querySelector('.mt'),x=tr.querySelector('.x'),gs=tr.querySelector('.rgrp');
+nm.placeholder=t('playerPh');nm.setAttribute('aria-label',t('playerPh'));mt.placeholder=t('marchShortPh');mt.setAttribute('aria-label',t('thMarch'));x.setAttribute('aria-label','×');gs.setAttribute('aria-label',t('group'));
+GVIEW.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g||'–';gs.appendChild(o)});gs.value=p.group[st.tab]||'';
+nm.value=p.name;mt.value=p.march[st.tab]||'';{const b=tr.querySelector('.tgb'),g=tgTxt(p);if(g){b.textContent=g;b.hidden=false}}nm.oninput=()=>{p.name=nm.value;save()};mt.oninput=()=>{p.march[st.tab]=mt.value;save();calc()};
+gs.onchange=()=>{p.group[st.tab]=gs.value;save();renderGroups();renderRows()};
+x.onclick=()=>{st.players=st.players.filter(q=>q!==p);save();renderGroups();renderRows()};tr._p=p;tb.appendChild(tr)});calc()}
+let cdReady=false;function calc(){if(cdReady)cdUpd();const L=parseT($('lead').value),o=parseT($('off').value);
+$('leadErr').textContent=isNaN(L)&&$('lead').value.trim()?t('errLead'):'';$('offErr').textContent=isNaN(o)&&$('off').value.trim()?t('errOff'):'';
+$('rows').querySelectorAll('tr').forEach(tr=>{const c=tr.querySelector('.res');if(!c||!tr._p)return;const raw=tr._p.march[st.tab]||'';const m=parseT(raw);c.className='res';c.textContent='';
+if(!String(raw).trim()){const sm=document.createElement('small');sm.textContent=t('enterMarch');c.appendChild(sm);return}
+if(isNaN(m)){const sm=document.createElement('small');sm.style.color='var(--err)';sm.textContent=t('invalid');c.appendChild(sm);return}
+if(isNaN(L)||isNaN(o))return;const r=result(m,L,o);c.classList.add(r.cls);c.textContent=r.main})}
+function liveLeader(){const l=curLeader();if(l){l.march[st.tab]=$('lead').value.trim();l.delay[st.tab]=$('off').value.trim();save();const o=$('leaderSel').selectedOptions[0];if(o)o.textContent=leaderLabel(l)}calc();renderAdv()}
+$('langSel').onchange=e=>{lang=e.target.value;try{localStorage.setItem(LKEY,lang)}catch(x){}applyLang()};
+$('leaderSel').onchange=e=>{if(typeof cdReset==='function')cdReset();st.sel=e.target.value;save();renderLeaders();if(!st.sel){$('lname').value=''}fillLeader()};
+$('groupSel').onchange=e=>{st.grp=e.target.value;save();renderRows()};
+['lead','off'].forEach(id=>$(id).oninput=liveLeader);
+$('lname').oninput=()=>$('nameErr').textContent='';
+$('saveLeader').onclick=()=>{const name=$('lname').value.trim(),L=parseT($('lead').value),o=parseT($('off').value);
+if(!name){$('nameErr').textContent=t('errName');return}if(isNaN(L)||isNaN(o)){calc();flash($('leaderMsg'),t('fixTimes'),true);return}
+if(st.leaders.find(l=>l.name.toLowerCase()===name.toLowerCase()&&l.id!==st.sel)){$('nameErr').textContent=t('errDup');return}
+const l=curLeader();
+if(l){l.name=name;l.delay[st.tab]=$('off').value.trim();l.march[st.tab]=$('lead').value.trim();save();renderLeaders();flash($('leaderMsg'),t('updated'))}
+else{if(st.leaders.length>=MAXL){flash($('leaderMsg'),t('limit'),true);return}const id='l'+Date.now();const march=per('');march[st.tab]=$('lead').value.trim();st.leaders.push({id,name,delay:per($('off').value.trim()),march});st.sel=id;save();renderLeaders();flash($('leaderMsg'),t('saved'))}};
+$('delLeader').onclick=()=>{const l=curLeader();if(!l)return;const b=$('delLeader');if(!b._armed){b._armed=true;b.textContent=t('confirmDelete');setTimeout(()=>{if(b._armed){b._armed=false;b.textContent=t('deleteLeader')}},3000);return}
+st.leaders=st.leaders.filter(x=>x.id!==l.id);st.sel='';save();renderLeaders();$('lname').value='';fillLeader();flash($('leaderMsg'),t('deleted'))};
+$('add').onclick=()=>{st.players.push({id:uid(),name:'',tg:'',march:per(''),group:per(st.grp)});save();renderGroups();renderRows();const ins=$('rows').querySelectorAll('.nm');if(ins.length)ins[ins.length-1].focus()};
+$('copy').onclick=async()=>{const L=parseT($('lead').value),o=parseT($('off').value);if(isNaN(L)||isNaN(o)){flash($('toast'),t('fixSettings'),true);return}
+const ln=$('lname').value.trim()||t('defLeader');let out='**['+tn(st.tab)+']** '+t('header',{ln,L,g:st.grp||t('unassigned'),o})+'\n',n=0;
+inView().forEach(p=>{const m=parseT(p.march[st.tab]);if(isNaN(m))return;n++;out+=t('line',{n:withTg(Object.assign({},p,{name:p.name.trim()})),m,txt:result(m,L,o).txt})+'\n'});
+if(!n){flash($('toast'),t('noPlayers'),true);return}
+try{await navigator.clipboard.writeText(out);flash($('toast'),t('copied'))}catch(e){flash($('toast'),t('copyBlocked'),true)}};
+$('resetBtn').onclick=()=>{const b=$('resetBtn');if(!b._armed){b._armed=true;b.textContent=t('confirmReset');setTimeout(()=>{if(b._armed){b._armed=false;b.textContent=t('reset')}},3000);return}
+b._armed=false;b.textContent=t('reset');st.players=[];save();renderGroups();renderRows();flash($('ioMsg'),t('resetDone'))};
+
+async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}if(e<0)throw 0;
+const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};const dec=new TextDecoder();
+for(let k=0;k<cnt;k++){if(dv.getUint32(p,true)!==0x02014b50)throw 0;const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);const name=dec.decode(u8.subarray(p+46,p+46+nl));files[name]={meth,csz,lo};p+=46+nl+xl+cl}
+return async name=>{const f=files[name];if(!f)return null;const ln=dv.getUint16(f.lo+26,true),lx=dv.getUint16(f.lo+28,true);const data=u8.subarray(f.lo+30+ln+lx,f.lo+30+ln+lx+f.csz);
+if(f.meth===0)return dec.decode(data);const ds=new DecompressionStream('deflate-raw');const out=await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();return dec.decode(out)}}
+const X=s=>new DOMParser().parseFromString(s,'application/xml');
+const byTag=(n,tag)=>Array.from(n.getElementsByTagName(tag));
+async function readXlsx(buf){const get=await unzip(buf);const wb=X(await get('xl/workbook.xml'));const rels=X(await get('xl/_rels/workbook.xml.rels'));const rmap={};byTag(rels,'Relationship').forEach(r=>rmap[r.getAttribute('Id')]=r.getAttribute('Target'));
+let ss=[];const sst=await get('xl/sharedStrings.xml');if(sst)ss=byTag(X(sst),'si').map(si=>byTag(si,'t').map(x=>x.textContent).join(''));
+const sheets=[];for(const s of byTag(wb,'sheet')){const rid=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');let tg=rmap[rid]||'';tg=tg.replace(/^\/?(xl\/)?/,'');const xml=await get('xl/'+tg);if(!xml)continue;
+const rows=[];byTag(X(xml),'row').forEach(r=>{const ri=+r.getAttribute('r')-1;const row=[];byTag(r,'c').forEach(c=>{const ref=c.getAttribute('r')||'';const col=ref.replace(/\d+/g,'').split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;const tp=c.getAttribute('t');const v=c.getElementsByTagName('v')[0];let val='';
+if(tp==='s')val=v?(ss[+v.textContent]||''):'';else if(tp==='inlineStr')val=byTag(c,'t').map(x=>x.textContent).join('');else val=v?v.textContent:'';if(col>=0)row[col]=String(val).trim()});rows[ri]=row});
+sheets.push({name:s.getAttribute('name')||'',rows})}return sheets}
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function tabOf(name,i){const n=norm(name);if(/nord|north|norte|북|北/.test(n))return'north';if(/sud|south|sur\b|sul|sued|süd|남|南/.test(n))return'south';if(/\best\b|east|este|leste|\bost|동|东/.test(n))return'east';if(/ouest|west|oeste|서|西/.test(n))return'west';if(/chateau|castle|castillo|castelo|burg|성|城/.test(n))return'castle';return TABS[i]||null}
+function parseSheets(sheets){const found={};const order=[];
+sheets.forEach((sh,i)=>{const tab=tabOf(sh.name,i);if(!tab)return;let h=-1,ci={n:0,tg:1,g:2,m:3};
+for(let r=0;r<Math.min(15,sh.rows.length);r++){const row=(sh.rows[r]||[]).map(norm);const ni=row.findIndex(c=>/^(nom|name|nombre|nome|spieler|spielername|player|joueur|jugador|jogador|이름|플레이어|名称|玩家)$/.test(c));if(ni>=0){h=r;ci.n=ni;row.forEach((c,j)=>{if(/^tg/.test(c))ci.tg=j;else if(/group|grupo|gruppe|그룹|分组/.test(c))ci.g=j;else if(/march|marsch|행군|行军/.test(c))ci.m=j});break}}
+if(h<0)return;for(let r=h+1;r<sh.rows.length;r++){const row=sh.rows[r]||[];const name=(row[ci.n]||'').trim();if(!name)continue;const k=name.toLowerCase();
+if(!found[k]){found[k]={name,tg:'',group:{},march:{}};order.push(k)}const f=found[k];const tg=(row[ci.tg]||'').trim();if(tg&&(!f.tg||tab==='castle'))f.tg=tg;
+const gm=String(row[ci.g]||'').trim().match(/([ABC])$/i);if(gm)f.group[tab]=gm[1].toUpperCase();
+let mv=String(row[ci.m]||'').trim();if(mv&&!isNaN(parseT(mv)))f.march[tab]=mv}});return order.map(k=>found[k])}
+let pending=[];
+function renderChk(){const box=$('chkList');box.innerHTML='';pending.forEach((f,i)=>{const lb=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=f.on;cb.onchange=()=>{f.on=cb.checked;updImp()};const sp=document.createElement('span');sp.textContent=f.name;const tg=document.createElement('span');tg.className='tg';tg.textContent=f.tg?'TG '+f.tg:'';lb.append(cb,sp,tg);box.appendChild(lb)});updImp()}
+function updImp(){const n=pending.filter(f=>f.on).length;$('doImport').textContent=t('importSel',{n});$('doImport').disabled=!n}
+$('importBtn').onclick=()=>{$('fileIn').value='';$('fileIn').click()};
+$('fileIn').onchange=async e=>{const file=e.target.files[0];if(!file)return;flash($('ioMsg'),t('loading'));
+try{const sheets=await readXlsx(await file.arrayBuffer());pending=parseSheets(sheets).map(f=>Object.assign(f,{on:true}));
+if(!pending.length){flash($('ioMsg'),t('noPlayersFile'),true);return}$('ioMsg').textContent='';$('dlg').hidden=false;renderChk();$('dlg').scrollIntoView({behavior:'smooth',block:'nearest'})}
+catch(err){flash($('ioMsg'),t('importErr'),true)}};
+$('selAll').onclick=()=>{pending.forEach(f=>f.on=true);renderChk()};
+$('selNone').onclick=()=>{pending.forEach(f=>f.on=false);renderChk()};
+$('cancelImport').onclick=()=>{pending=[];$('dlg').hidden=true};
+$('doImport').onclick=()=>{let a=0,u=0;pending.filter(f=>f.on).forEach(f=>{let p=st.players.find(q=>q.name.trim().toLowerCase()===f.name.toLowerCase());
+if(p){u++}else{p={id:uid(),name:f.name,tg:'',march:per(''),group:per('')};st.players.push(p);a++}
+if(f.tg)p.tg=f.tg;TABS.forEach(k=>{if(f.group[k])p.group[k]=f.group[k];if(f.march[k])p.march[k]=f.march[k]})});
+save();pending=[];$('dlg').hidden=true;renderGroups();renderRows();flash($('ioMsg'),t('importDone',{a,u}))};
+$('advOn').onchange=e=>{st.adv.on=e.target.checked;save();renderLeaders()};
+[0,1,2].forEach(i=>$('rl'+i).onchange=e=>{st.adv.rl[i]=e.target.value;save();calcAdv()});
+[0,1].forEach(i=>$('gap'+i).oninput=e=>{st.adv.gap[i]=e.target.value;save();calcAdv()});
+$('copyPlan').onclick=async()=>{if(!advRows.length){flash($('planMsg'),t('needLeaders'),true);return}let out=t('planHead',{tab:tn(st.tab)})+'\n',n=0;
+planData().forEach(({r,k,sl,d,players})=>{if(!sl.g)return;out+='\n'+t('slotHead',{p:t('pos')[k],n:r.name,t:fmt(r.arr),g:sl.g,d:isNaN(d)?'?':d})+'\n';players.forEach(x=>{if(isNaN(x.m))return;n++;out+=t('pline',{n:withTg(x.p),m:x.m,w:x.txt+(x.lateNext&&!x.bad?' ⚠ '+t('lateWarn'):'')})+'\n'})});
+if(!n){flash($('planMsg'),t('noPlayers'),true);return}try{await navigator.clipboard.writeText(out);flash($('planMsg'),t('copied'))}catch(e){flash($('planMsg'),t('copyBlocked'),true)}};
+let cdEnd=0,cdRun=false,cdTick=null,cdMarch=0,cdRem=0,cdPhase='rally',cdEdited=true,cdStart='04:00';
+const CDN={en:'Rally',fr:'Ralliement',es:'Rally',pt:'Rally',de:'Rally',ko:'랠리',zh:'集结'};
+const CDM={en:['March {r}','March'],fr:['Marche de {r}','Marche'],es:['Marcha de {r}','Marcha'],pt:['Marcha de {r}','Marcha'],de:['Marsch von {r}','Marsch'],ko:['{r} 행군','행군'],zh:['{r} 行军','行军']};
+function cdUpd(){const nm=$('lname').value.trim()||(curLeader()||{}).name||'';const m=CDM[lang]||CDM.en;
+$('cdLbl').textContent=cdPhase==='march'?(nm?m[0].replace('{r}',nm):m[1]):(nm?t('timerLbl',{r:nm}):(CDN[lang]||CDN.en));
+$('cdBox').classList.toggle('march',cdPhase==='march');const b=$('cdBtn');b.textContent=cdRun?'⏸':'▶';b.setAttribute('aria-label',cdRun?t('cdPause'):t('cdPlay'));b.title=b.getAttribute('aria-label')}
+function cdPaint(rem){const prev=cdPhase;if(rem>cdMarch){cdPhase='rally';$('cdIn').value=fmt(Math.floor(rem-cdMarch))}else{cdPhase=cdMarch>0?'march':'rally';$('cdIn').value=fmt(Math.max(0,cdPhase==='march'?Math.ceil(rem-1e-6):Math.floor(rem)))}if(prev!==cdPhase)cdUpd()}
+function cdStop(){cdRun=false;clearInterval(cdTick);$('cdIn').readOnly=false;$('cdIn').classList.remove('run');cdUpd()}
+function cdLoop(){cdTick=setInterval(()=>{const rem=(cdEnd-performance.now())/1000;if(rem<=0){cdRem=0;cdPaint(0);cdStop();$('cdIn').classList.add('done');cdEdited=true;return}cdPaint(rem)},200)}
+$('cdBtn').onclick=()=>{const inp=$('cdIn');
+if(cdRun){cdRem=Math.max(0,(cdEnd-performance.now())/1000);cdPaint(cdRem);cdStop();cdEdited=false;return}
+let total;if(!cdEdited&&cdRem>0){total=cdRem}else{let v=parseT(inp.value);if(v===0&&inp.classList.contains('done'))v=parseT(cdStart);if(isNaN(v)||v<=0){inp.classList.add('bad');return}
+cdStart=fmt(v);const m=parseT($('lead').value);cdMarch=isNaN(m)?0:m;cdPhase='rally';total=v+0.5+cdMarch}
+inp.classList.remove('bad','done');cdEnd=performance.now()+total*1000;cdRun=true;inp.readOnly=true;inp.classList.add('run');cdPaint(total);cdUpd();cdLoop()};
+function cdReset(){if(cdRun)cdStop();cdRem=0;cdMarch=0;cdEdited=true;cdPhase='rally';cdStart='04:00';const i=$('cdIn');i.value='04:00';i.classList.remove('bad','done','run');i.readOnly=false;cdUpd()}
+$('cdIn').oninput=()=>{$('cdIn').classList.remove('bad','done');cdEdited=true;if(cdPhase!=='rally'){cdPhase='rally';cdUpd()}};
+$('cdIn').onfocus=()=>{if(!cdRun)$('cdIn').select()};
+document.addEventListener('visibilitychange',()=>{if(cdRun)cdPaint(Math.max(0,(cdEnd-performance.now())/1000))});
+cdReady=true;applyLang();fillLeader();cdUpd();
+</script>
+</body>
+</html>
