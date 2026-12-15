@@ -85,7 +85,7 @@ function label(){const n=$('name').value.trim();return phase==='march'?(n?t('mar
 function shown(r){if(r>marchS){phase='rally';return fmt(Math.floor(r-marchS))}phase=marchS>0?'march':'rally';return fmt(phase==='march'?Math.ceil(r-1e-6):Math.floor(r))}
 function paint(){const r=run?Math.max(0,(end-performance.now())/1000):rem;const txt=(edited&&!run&&!done)?fmt(parseT($('start').value)||0):shown(r);
 $('time').textContent=txt;$('time').classList.toggle('done',done);$('cd').classList.toggle('march',phase==='march'&&(!edited||done));$('lbl').textContent=(edited&&!run&&!done)?(($('name').value.trim()?t('rallyN').replace('{r}',$('name').value.trim()):t('rally'))):label();
-const b=$('play');b.textContent=run?'⏸':'▶';drawCanvas(txt);paintDoc(txt);if(stream){const want=run;if(want===vid.paused){vid._sys=true;want?vid.play().catch(()=>{}).finally(()=>vid._sys=false):(vid.pause(),vid._sys=false)}}
+const b=$('play');b.textContent=run?'⏸':'▶';drawCanvas(txt);paintDoc(txt);if(stream){const want=run||!isPip();if(want===vid.paused){vid._sys=true;want?vid.play().catch(()=>{}).finally(()=>vid._sys=false):(vid.pause(),vid._sys=false)}}
 if('mediaSession' in navigator){try{navigator.mediaSession.playbackState=run?'playing':'paused'}catch(e){}}}
 function tick(){if(!run)return;const r=(end-performance.now())/1000;if(r<=0){run=false;rem=0;done=true;edited=true;clearInterval(timer);phase=marchS>0?'march':'rally'}paint()}
 function toggle(){$('msg').textContent='';if(run){rem=Math.max(0,(end-performance.now())/1000);run=false;clearInterval(timer);edited=false;paint();return}
@@ -107,7 +107,10 @@ cx.fillStyle=done?'#F09595':'#ffffff';cx.font='700 78px system-ui,-apple-system,
 }
 const vid=$('vid');let stream=null,dpw=null;
 function syncVideo(){if(!stream)return;if(run){vid.play().catch(()=>{})}else{try{vid.pause()}catch(e){}}}
-function pipOk(){return document.pictureInPictureEnabled&&typeof vid.requestPictureInPicture==='function'&&typeof cv.captureStream==='function'}
+function wkPip(){return typeof vid.webkitSupportsPresentationMode==='function'&&vid.webkitSupportsPresentationMode('picture-in-picture')}
+function pipOk(){return typeof cv.captureStream==='function'&&((document.pictureInPictureEnabled&&typeof vid.requestPictureInPicture==='function')||wkPip())}
+function isPip(){return document.pictureInPictureElement===vid||vid.webkitPresentationMode==='picture-in-picture'}
+function ensureStream(){if(stream||typeof cv.captureStream!=='function')return;try{stream=cv.captureStream(10);vid.srcObject=stream;vid.muted=true;vid.classList.add('on');paint();vid.play().catch(()=>{})}catch(e){}}
 function buildDoc(w){const d=w.document;d.title=t('title');const st=d.createElement('style');st.textContent=`html,body{margin:0;height:100%;background:#412402;color:#FAC775;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 body.m{background:#4B1528;color:#ED93B1}.w{height:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;box-sizing:border-box;border:4px solid #EF9F27}body.m .w{border-color:#D4537E}
 .c{flex:1;min-width:0;text-align:center}.l{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t{font-weight:700;font-size:44px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}.t.d{color:#F09595}
@@ -120,17 +123,21 @@ $('pip').onclick=async()=>{$('msg').textContent='';
 if(dpw){dpw.close();dpw=null;return}
 if(window.documentPictureInPicture&&typeof documentPictureInPicture.requestWindow==='function'){try{dpw=await documentPictureInPicture.requestWindow({width:360,height:130});buildDoc(dpw);dpw.addEventListener('pagehide',()=>{dpw=null});paint();return}catch(e){dpw=null}}
 openVideoPip()};
-async function openVideoPip(){$('msg').textContent='';if(!pipOk()){$('msg').textContent=t('noPip');return}
-try{if(document.pictureInPictureElement){await document.exitPictureInPicture();return}
-if(!stream){stream=cv.captureStream(10);vid.srcObject=stream}vid.classList.add('on');paint();await vid.play();await vid.requestPictureInPicture();if(!run)vid.pause()}catch(e){$('msg').textContent=t('pipErr')}}
+function openVideoPip(){$('msg').textContent='';if(!pipOk()){$('msg').textContent=t('noPip');return}
+if(isPip()){try{if(document.pictureInPictureElement)document.exitPictureInPicture();else vid.webkitSetPresentationMode('inline')}catch(e){}return}
+ensureStream();vid._sys=true;const pl=vid.play();if(pl&&pl.catch)pl.catch(()=>{});vid._sys=false;
+const fail=()=>{$('msg').textContent=t('pipErr')};
+const afterOpen=()=>{if(!run){vid._sys=true;try{vid.pause()}catch(e){}vid._sys=false}};
+if(document.pictureInPictureEnabled&&typeof vid.requestPictureInPicture==='function'){vid.requestPictureInPicture().then(afterOpen).catch(()=>{if(wkPip()){try{vid.webkitSetPresentationMode('picture-in-picture');afterOpen()}catch(e){fail()}}else fail()})}
+else if(wkPip()){try{vid.webkitSetPresentationMode('picture-in-picture');afterOpen()}catch(e){fail()}}else fail()}
 $('vpip').onclick=()=>{if(dpw){dpw.close();dpw=null}openVideoPip()};
-vid.addEventListener('play',()=>{if(document.pictureInPictureElement===vid&&!run&&!vid._sys)toggle()});
-vid.addEventListener('pause',()=>{if(document.pictureInPictureElement===vid&&run&&!vid._sys)toggle()});
+vid.addEventListener('play',()=>{if(isPip()&&!run&&!vid._sys)toggle()});
+vid.addEventListener('pause',()=>{if(isPip()&&run&&!vid._sys)toggle()});
 if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('play',()=>{if(!run)toggle()});navigator.mediaSession.setActionHandler('pause',()=>{if(run)toggle()})}catch(e){}}
-setInterval(()=>{if(document.pictureInPictureElement||dpw)paint()},250);
+setInterval(()=>{if(isPip()||dpw)paint()},250);
 function applyLang(){document.documentElement.lang=lang;$('langSel').value=lang;document.title=t('title');$('tTitle').textContent=t('title');$('lName').textContent=t('name');$('lStart').textContent=t('start');$('lMarch').textContent=t('march');$('pip').textContent=t('pip');$('reset').textContent=t('reset');$('n1').textContent=t('n1');$('n2').textContent=t('n2');$('vpip').textContent=VB[lang]||VB.en;$('n3').textContent=VN[lang]||VN.en;paint()}
 $('langSel').onchange=e=>{lang=e.target.value;try{localStorage.setItem('ks-cd-lang',lang)}catch(x){}applyLang()};
-applyLang();
+applyLang();ensureStream();
 </script>
 </body>
 </html>
