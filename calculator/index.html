@@ -104,6 +104,8 @@ main.advon td.res,main.advon th.thw,main.advon #copy,main.advon .offcol,main.adv
 .cd.march .cdl::before{content:'';}
 .cd button{padding:4px 10px;font-size:20px;line-height:1;min-width:40px}
 @media (max-width:520px){.head .cd{order:3;flex:1 1 100%;justify-content:space-between}.cd .cdl{max-width:none;flex:1}}
+.cd button.cdp{font-size:17px;min-width:36px;padding:4px 8px}
+#cdVid{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
 </style>
 </head>
 <body>
@@ -113,7 +115,7 @@ main.advon td.res,main.advon th.thw,main.advon #copy,main.advon .offcol,main.adv
 <div class="tabs" id="tabs" role="tablist"></div>
 
 <div class="card">
-  <div class="head"><h2><span data-i="rallySettings"></span><span class="tabname" id="tn1"></span></h2><div class="cd" id="cdBox"><span class="cdl" id="cdLbl"></span><input id="cdIn" value="04:00" aria-label="Countdown"><button id="cdBtn">▶</button></div><span class="by">by [REV]<br>#2168</span></div>
+  <div class="head"><h2><span data-i="rallySettings"></span><span class="tabname" id="tn1"></span></h2><div class="cd" id="cdBox"><span class="cdl" id="cdLbl"></span><input id="cdIn" value="04:00" aria-label="Countdown"><button id="cdBtn">▶</button><button id="cdPip" class="cdp">⧉</button></div><span class="by">by [REV]<br>#2168</span></div>
   <label for="leaderSel" data-i="rallyLeader"></label>
   <select id="leaderSel"></select>
   <div style="height:12px"></div>
@@ -174,6 +176,7 @@ main.advon td.res,main.advon th.thw,main.advon #copy,main.advon .offcol,main.adv
 <p class="note" data-tn="tabNote"></p>
 <p class="note" data-i="note2"></p>
 </main>
+<canvas id="cdCv" width="480" height="150" hidden></canvas><video id="cdVid" muted playsinline autoplay></video>
 <script>
 const I18N={
 en:{title:"Rally reinforcement timer",sub:"Kingshot – find out when to send your reinforcements so they land just after the rally leader.",rallySettings:"Rally settings",rallyLeader:"Rally leader",leaderName:"Leader name",namePh:"Name",march:"March time",marchPh:"sec or m:ss",arriveAfter:"Arrive after (sec)",saveLeader:"Save leader",updateLeader:"Update leader",deleteLeader:"Delete leader",confirmDelete:"Tap again to delete",formula:"Send when countdown shows = your march − leader march − delay",reinforcing:"Reinforcing players",group:"Group",thPlayer:"Player",thMarch:"March time",thWhen:"When to send",addPlayer:"+ Add player",copy:"Copy schedule for Discord",note1:"Green = send during the rally countdown, when the timer shows that value. Orange = the player is closer than the leader: wait until the rally departs (00:00), then send after that many seconds. Network lag can shift things by a second or two, which is what the delay is for.",note2:"Leaders and groups are saved in this browser on this device only. Up to 8 leaders and 3 groups.",newLeader:"+ New leader",newLeaderFull:"+ New leader (limit of 8 reached)",leaderOpt:"{n} – {m} march, +{d} s",groupOpt:(g,n)=>"Group "+g+" ("+n+" player"+(n===1?"":"s")+")",playerPh:"Player name",marchShortPh:"March",empty:"No players in this group yet – tap “+ Add player”.",enterMarch:"Enter a march time",invalid:"Invalid time",errLead:"Seconds (20) or m:ss (0:20)",errOff:"Number of seconds",errName:"Enter a name",errDup:"This name already exists",fixTimes:"Fix the times first",updated:"Leader updated",saved:"Leader saved",limit:"Limit of 8 leaders reached",deleted:"Leader deleted",fixSettings:"Fix the rally settings first",noPlayers:"No players with a march time in this group",copied:"Copied!",copyBlocked:"Copy blocked by the browser",countdown:"Countdown {t}",after:"+{s} s after departure",txtBefore:"send when the rally countdown shows {t}",txtAfter:"send {s} s after the rally departs (00:00)",header:"**Rally timing – {ln}** ({L} s march) · **Group {g}** lands +{o} s after the leader",line:"• {n} ({m} s march): {txt}",defLeader:"Rally leader",defPlayer:"Player",secU:" s"},
@@ -407,6 +410,40 @@ $('cdIn').oninput=()=>{$('cdIn').classList.remove('bad','done');cdEdited=true;if
 $('cdIn').onfocus=()=>{if(!cdRun)$('cdIn').select()};
 document.addEventListener('visibilitychange',()=>{if(cdRun)cdPaint(Math.max(0,(cdEnd-performance.now())/1000))});
 cdReady=true;applyLang();fillLeader();cdUpd();
+const PIPT={"en": ["Show over the game", "Picture-in-picture is not available in this browser. Try Chrome, Edge or Safari.", "The floating window could not be opened here. Open this page directly in Chrome, Edge or Safari (not in an app preview)."], "fr": ["Afficher par-dessus le jeu", "L'image dans l'image n'est pas disponible dans ce navigateur. Essayez Chrome, Edge ou Safari.", "La fenêtre flottante n'a pas pu s'ouvrir ici. Ouvrez cette page directement dans Chrome, Edge ou Safari (pas dans l'aperçu d'une appli)."], "es": ["Mostrar sobre el juego", "La imagen en imagen no está disponible en este navegador. Prueba Chrome, Edge o Safari.", "No se pudo abrir la ventana flotante aquí. Abre esta página directamente en Chrome, Edge o Safari (no en la vista previa de una app)."], "pt": ["Mostrar sobre o jogo", "Picture-in-picture não está disponível neste navegador. Tente Chrome, Edge ou Safari.", "Não foi possível abrir a janela flutuante aqui. Abra esta página diretamente no Chrome, Edge ou Safari (não na prévia de um app)."], "de": ["Über dem Spiel anzeigen", "Bild-im-Bild ist in diesem Browser nicht verfügbar. Versuche Chrome, Edge oder Safari.", "Das schwebende Fenster konnte hier nicht geöffnet werden. Öffne die Seite direkt in Chrome, Edge oder Safari (nicht in einer App-Vorschau)."], "ko": ["게임 위에 표시", "이 브라우저에서는 PIP를 사용할 수 없습니다. Chrome, Edge 또는 Safari를 사용해 보세요.", "여기서는 떠 있는 창을 열 수 없습니다. 앱 미리보기가 아닌 Chrome, Edge 또는 Safari에서 이 페이지를 직접 여세요."], "zh": ["显示在游戏上方", "此浏览器不支持画中画。请试试 Chrome、Edge 或 Safari。", "此处无法打开悬浮窗口。请直接在 Chrome、Edge 或 Safari 中打开此页面（不要在应用预览中打开）。"], "id": ["Tampilkan di atas game", "Gambar-dalam-gambar tidak tersedia di browser ini. Coba Chrome, Edge, atau Safari.", "Jendela mengambang tidak bisa dibuka di sini. Buka halaman ini langsung di Chrome, Edge, atau Safari (bukan di pratinjau aplikasi)."], "ru": ["Показать поверх игры", "Картинка в картинке недоступна в этом браузере. Попробуйте Chrome, Edge или Safari.", "Не удалось открыть плавающее окно здесь. Откройте эту страницу напрямую в Chrome, Edge или Safari (не в предпросмотре приложения)."]};const pt=i=>(PIPT[lang]||PIPT.en)[i];
+const cdCv=$('cdCv'),cdCx=cdCv.getContext('2d'),cdVid=$('cdVid');let cdStream=null,cdDpw=null;
+function cdState(){return{lbl:$('cdLbl').textContent,time:$('cdIn').value,march:cdPhase==='march',done:$('cdIn').classList.contains('done'),run:cdRun}}
+function cdDraw(){const x=cdState(),m=x.march;cdCx.fillStyle=m?'#4B1528':'#412402';cdCx.fillRect(0,0,480,150);cdCx.strokeStyle=m?'#D4537E':'#EF9F27';cdCx.lineWidth=6;cdCx.strokeRect(3,3,474,144);
+cdCx.textAlign='center';cdCx.fillStyle=m?'#ED93B1':'#FAC775';cdCx.font='600 26px system-ui,-apple-system,"Segoe UI",sans-serif';cdCx.fillText(x.lbl,240,40,450);
+cdCx.fillStyle=x.done?'#F09595':'#ffffff';cdCx.font='700 78px system-ui,-apple-system,"Segoe UI",sans-serif';cdCx.fillText(x.time,240,124)}
+function cdWk(){return typeof cdVid.webkitSupportsPresentationMode==='function'&&cdVid.webkitSupportsPresentationMode('picture-in-picture')}
+function cdIsPip(){return document.pictureInPictureElement===cdVid||cdVid.webkitPresentationMode==='picture-in-picture'}
+function cdPipOk(){return typeof cdCv.captureStream==='function'&&((document.pictureInPictureEnabled&&typeof cdVid.requestPictureInPicture==='function')||cdWk())}
+function cdEnsure(){if(cdStream||typeof cdCv.captureStream!=='function')return;try{cdDraw();cdStream=cdCv.captureStream(10);cdVid.srcObject=cdStream;cdVid.muted=true;cdVid.play().catch(()=>{})}catch(e){}}
+function cdSyncVid(){if(!cdStream)return;const want=cdRun||!cdIsPip();if(want===cdVid.paused){cdVid._sys=true;if(want){const p=cdVid.play();(p&&p.finally?p.finally(()=>cdVid._sys=false):(cdVid._sys=false))}else{cdVid.pause();cdVid._sys=false}}}
+function cdBuildDoc(w){const d=w.document;d.title=t('title');const st=d.createElement('style');st.textContent=`html,body{margin:0;height:100%;background:#412402;color:#FAC775;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body.m{background:#4B1528;color:#ED93B1}.w{height:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;box-sizing:border-box;border:4px solid #EF9F27}body.m .w{border-color:#D4537E}
+.c{flex:1;min-width:0;text-align:center}.l{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t{font-weight:700;font-size:44px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}.t.d{color:#F09595}
+.b{display:flex;flex-direction:column;gap:6px}button{font-size:22px;line-height:1;width:52px;height:40px;border-radius:8px;border:1.5px solid currentColor;background:rgba(255,255,255,.08);color:inherit;cursor:pointer}button.s{font-size:16px;height:30px}`;
+d.head.appendChild(st);d.body.innerHTML='<div class="w"><div class="c"><div class="l" id="pl"></div><div class="t" id="pt"></div></div><div class="b"><button id="pp"></button><button id="pr" class="s">↺</button></div></div>';
+d.getElementById('pp').onclick=()=>$('cdBtn').click();d.getElementById('pr').onclick=()=>{cdReset()}}
+function cdPaintDoc(){if(!cdDpw)return;const d=cdDpw.document,x=cdState();const pl=d.getElementById('pl');if(!pl)return;d.body.classList.toggle('m',x.march);pl.textContent=x.lbl;const tt=d.getElementById('pt');tt.textContent=x.time;tt.classList.toggle('d',x.done);d.getElementById('pp').textContent=x.run?'⏸':'▶'}
+function cdOpenVideo(){if(!cdPipOk()){flash($('leaderMsg'),pt(1),true);return}
+if(cdIsPip()){try{if(document.pictureInPictureElement)document.exitPictureInPicture();else cdVid.webkitSetPresentationMode('inline')}catch(e){}return}
+cdEnsure();cdDraw();cdVid._sys=true;const pl=cdVid.play();if(pl&&pl.catch)pl.catch(()=>{});cdVid._sys=false;
+const fail=()=>flash($('leaderMsg'),pt(2),true),after=()=>cdSyncVid();
+if(document.pictureInPictureEnabled&&typeof cdVid.requestPictureInPicture==='function'){cdVid.requestPictureInPicture().then(after).catch(()=>{if(cdWk()){try{cdVid.webkitSetPresentationMode('picture-in-picture');after()}catch(e){fail()}}else fail()})}
+else if(cdWk()){try{cdVid.webkitSetPresentationMode('picture-in-picture');after()}catch(e){fail()}}else fail()}
+$('cdPip').onclick=async()=>{if(cdDpw){cdDpw.close();cdDpw=null;return}
+const isMac=/Macintosh/.test(navigator.userAgent),isChromium=!!window.documentPictureInPicture;
+if(isChromium&&typeof documentPictureInPicture.requestWindow==='function'){try{cdDpw=await documentPictureInPicture.requestWindow({width:360,height:130});cdBuildDoc(cdDpw);cdDpw.addEventListener('pagehide',()=>{cdDpw=null});cdPaintDoc();return}catch(e){cdDpw=null}}
+cdOpenVideo()};
+cdVid.addEventListener('play',()=>{if(cdIsPip()&&!cdRun&&!cdVid._sys)$('cdBtn').click()});
+cdVid.addEventListener('pause',()=>{if(cdIsPip()&&cdRun&&!cdVid._sys)$('cdBtn').click()});
+if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('play',()=>{if(!cdRun)$('cdBtn').click()});navigator.mediaSession.setActionHandler('pause',()=>{if(cdRun)$('cdBtn').click()})}catch(e){}}
+setInterval(()=>{if(cdStream)cdDraw();cdPaintDoc();cdSyncVid();if('mediaSession' in navigator){try{navigator.mediaSession.playbackState=cdRun?'playing':'paused'}catch(e){}}},200);
+function cdPipLang(){const b=$('cdPip');b.title=pt(0);b.setAttribute('aria-label',pt(0))}
+cdPipLang();cdEnsure();$('langSel').addEventListener('change',cdPipLang);
 </script>
 </body>
 </html>
